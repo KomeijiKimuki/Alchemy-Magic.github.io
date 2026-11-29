@@ -201,20 +201,24 @@ function createProgressStore(render, showStatus, showOffline) {
     } catch { return 0; }
   }
 
-  function restoreOffline() {
+  function restoreOffline(gapStart = readCloseTime()) {
     const until = Date.now();
     let report;
     const restoration = edit(s => {
-      const from = Math.max(s.market.at, s.savedAt, readCloseTime());
-      if (until <= from) return;
       const previous = s.market;
-      const afterPurchases = economy.replayBetaAutomation(BigInt(s.manual), previous, Math.max(from, previous.realmOpensAt), until);
-      const settled = economy.settleProduction(afterPurchases, until, BigInt(s.manual));
+      if (until <= previous.at) return;
+      // A checkpoint can be newer than the production and purchases it contains.
+      const manual = BigInt(s.manual);
+      const replayFrom = Math.max(previous.at, previous.realmOpensAt);
+      const from = gapStart < until ? Math.max(replayFrom, gapStart) : replayFrom;
+      const beforeGap = from > replayFrom ? economy.replayBetaAutomation(manual, previous, replayFrom, from - 1) : previous;
+      const afterPurchases = economy.replayBetaAutomation(manual, beforeGap, from, until);
+      const settled = economy.settleProduction(afterPurchases, until, manual);
       if (settled.earned === previous.earned && afterPurchases === previous) return;
       s.market = settled;
-      const alpha = BigInt(settled.earned) - economy.produced(previous, from, undefined, undefined, BigInt(s.manual));
-      const beta = settled.beta - previous.beta;
-      const spent = BigInt(settled.spent) - BigInt(previous.spent);
+      const alpha = BigInt(settled.earned) - economy.produced(beforeGap, from, undefined, undefined, manual);
+      const beta = settled.beta - beforeGap.beta;
+      const spent = BigInt(settled.spent) - BigInt(beforeGap.spent);
       if (until - from >= 1000 && (alpha > 0n || beta > 0)) report = { elapsed: until - from, alpha, beta, spent };
     });
     Promise.resolve(restoration).then(() => { if (report) showOffline?.(report); });
@@ -225,7 +229,7 @@ function createProgressStore(render, showStatus, showOffline) {
     try {
       const market = state.market;
       const now = Date.now();
-      if (!economy.canAutoBuy(market) || now < market.realmOpensAt || now < economy.betaAutoReadyAt(market)) return;
+      if (document.hidden || !economy.canAutoBuy(market) || now < market.realmOpensAt || now < economy.betaAutoReadyAt(market)) return;
       if (autoQuote?.market !== market) {
         const fits = economy.betaBundle(market).count <= economy.betaCapacity(market) - market.beta;
         autoQuote = { market, base: fits ? economy.betaBasePurchasePrice(market) : null };
@@ -234,8 +238,10 @@ function createProgressStore(render, showStatus, showOffline) {
       const balance = economy.balance(BigInt(state.manual), market, now);
       if (balance < economy.betaPurchasePrice(market, balance, autoQuote.base, now)) return;
       purchased = await act(s => {
+        if (document.hidden) return false;
         const instant = Date.now();
-        const next = economy.replayBetaAutomation(BigInt(s.manual), s.market, instant, instant);
+        const from = Math.max(s.market.at, s.market.realmOpensAt);
+        const next = economy.replayBetaAutomation(BigInt(s.manual), s.market, from, instant);
         if (next === s.market) return false;
         s.market = next;
         return true;
@@ -252,9 +258,17 @@ function createProgressStore(render, showStatus, showOffline) {
   window.addEventListener("storage", event => {
     if (event.key === key) { state = load(); paint(); }
   });
+  let hiddenAt = document.hidden ? Date.now() : null;
   document.addEventListener("visibilitychange", () => {
-    if (document.hidden) checkpoint();
-    else { state = load(); paint(); }
+    if (document.hidden) {
+      hiddenAt = Date.now();
+      checkpoint();
+    } else {
+      state = load();
+      paint();
+      if (hiddenAt !== null) restoreOffline(hiddenAt);
+      hiddenAt = null;
+    }
   });
   window.addEventListener("pagehide", () => {
     try { disk?.setItem(closeTimeKey, String(Date.now())); } catch { /* The last checkpoint is still usable. */ }
@@ -315,7 +329,12 @@ function createProgressStore(render, showStatus, showOffline) {
     },
     toggleBetaAutomation() {
       return act(s => {
-        if (economy.canUseBetaAutomation(s.market)) s.market.betaAutoEnabled = !s.market.betaAutoEnabled;
+        if (!economy.canUseBetaAutomation(s.market)) return false;
+        const now = Date.now();
+        const manual = BigInt(s.manual);
+        const replayed = economy.replayBetaAutomation(manual, s.market, s.market.at, now);
+        s.market = economy.settleProduction(replayed, now, manual);
+        s.market.betaAutoEnabled = !s.market.betaAutoEnabled;
       });
     },
     realmAction(action, nodeId) {

@@ -2,17 +2,17 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src file: data:; style-src file:; script-src file:; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#18161c">
   <meta name="description" content="点击炼金符印或按数字键 1，收集魔法因子α。">
   <title>炼金魔法</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./assets/alchemy.css">
+  <link rel="stylesheet" href="./alchemy.css">
 </head>
 <body>
   <div class="backdrop" aria-hidden="true">
-    <img src="./assets/starfield.png" alt="" draggable="false">
+    <img src="./starfield.png" alt="" draggable="false">
   </div>
 
   <div class="game">
@@ -311,9 +311,9 @@
       <dd class="resource-total">0</dd>
     </div>
   </template>
-  <script src="./assets/economy.js"></script>
-  <script src="./assets/progress.js"></script>
-  <script src="./assets/realm-ui.js"></script>
-  <script src="./assets/alchemy.js"></script>
+  <script src="./economy.js"></script>
+  <script src="./progress.js"></script>
+  <script src="./realm-ui.js"></script>
+  <script src="./alchemy.js"></script>
 </body>
 </html>

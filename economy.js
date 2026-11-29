@@ -27,7 +27,13 @@ function alphaUpgradeCost(level, discountLevel, scale, enhancedDiscount) {
 }
 function alphaDiscountUpgradeCost(level, scale) {
   const previousLevel = BigInt(level ?? 0);
-  if (previousLevel >= 13n) return 10n ** 45n * scale * 2197n ** (previousLevel - 13n);
+  if (previousLevel >= 13n) {
+    const basePrice = 10n ** 45n * scale * 2197n ** (previousLevel - 13n);
+    if (previousLevel < 100n) return basePrice;
+    const steps = previousLevel - 99n;
+    const exponent = steps * (steps + 1n) / 2n;
+    return basePrice * 27n ** exponent / 25n ** exponent;
+  }
   let numerator = 100000n * scale;
   let denominator = 1n;
   for (let step = 0n; step < previousLevel && step < 6n; step++) {
@@ -182,7 +188,9 @@ const AlchemyEconomy = {
   },
   tailBase(gamma, level) {
     const extra = BigInt(Math.max(0, level - 7));
-    return pricePrecision + (this.betaBase(gamma) - pricePrecision) * 4n ** extra / 5n ** extra;
+    if (!extra) return this.betaBase(gamma);
+    const late = extra - 1n;
+    return pricePrecision + (this.betaBase(gamma) - pricePrecision) * 4n * 13n ** late / (5n * 20n ** late);
   },
   keepsLowerFactors(market) { return market.gammaKeepsResources && !market.inRealm; },
   canUseBetaAutomation(market) {
@@ -282,7 +290,7 @@ const AlchemyEconomy = {
     const total = market.alchemyAlpha + market.alchemyAlphaSpent;
     const softCap = 169;
     const softened = total <= softCap ? total : softCap + softCap * Math.log1p((total - softCap) / softCap);
-    return BigInt(Math.round((1 + 0.9 * (Math.sqrt(1 + softened / 13) - 1)) * Number(this.scale)));
+    return BigInt(Math.round((1 + 2.25 * (Math.sqrt(1 + softened / 13) - 1)) * Number(this.scale)));
   },
   currentBetaYield(market) {
     return this.betaYield(market.gamma, market.gammaBatchBoost) * this.outsideBetaMultiplier(market) / this.scale;
@@ -572,9 +580,10 @@ const AlchemyEconomy = {
       strain += BigInt(Math.round(increment * discount));
       gate = nextGate;
     }
-    // Al23 still reduces the regular quote. Keep its extra reduction on the
-    // realm-only multiplier small so later levels don't skip entire stretches.
-    const growth = strain * pricePrecision * 499n ** extra / (10000n * 500n ** extra);
+    // Strengthen Al23 from level nine without changing the realm's gate multipliers.
+    const lateDiscount = extra > 1n ? extra - 1n : 0n;
+    const growth = strain * pricePrecision * 499n ** extra * 39n ** lateDiscount /
+      (10000n * 500n ** extra * 40n ** lateDiscount);
     const base = pricePrecision + growth;
     // Between the fourth and seventh gamma gates, soften only the additional
     // exponent. Later orders retain that discount and resume growth at the full rate.

@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#18161c">
+  <meta name="description" content="点击炼金符印或按数字键 1，收集魔法因子α。">
+  <title>炼金魔法</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="./alchemy.css">
+</head>
+<body>
+  <div class="backdrop" aria-hidden="true">
+    <img src="./starfield.png" alt="" draggable="false">
+  </div>
+
+  <div class="game">
+    <aside id="resource-ledger" class="ledger" aria-labelledby="resource-heading">
+      <header class="brand">
+        <span class="brand-seal" aria-hidden="true"><i class="flask"></i></span>
+        <h1>炼金魔法</h1>
+      </header>
+
+      <section class="inventory">
+        <h2 id="resource-heading" class="section-heading">资源统计</h2>
+        <p class="empty-note" id="empty-resources">尚未获得资源</p>
+        <dl id="resource-list" aria-labelledby="resource-heading" aria-live="polite" aria-atomic="true"></dl>
+        <nav class="area-nav" aria-label="游戏区域">
+          <button id="magic-nav" class="ledger-button" type="button" aria-controls="laboratory-view" aria-expanded="true">魔法区域</button>
+          <button id="alchemy-nav" class="ledger-button" type="button" aria-controls="alchemy-view" aria-expanded="false" hidden>炼金区域</button>
+          <button id="realm-nav" class="ledger-button" type="button" aria-controls="realm-view" aria-expanded="false" hidden>秘境区域</button>
+        </nav>
+        <button id="achievement-nav" class="ledger-button" type="button" aria-controls="achievement-view" aria-expanded="false">
+          <i class="medal-icon" aria-hidden="true"></i><span>成就</span>
+        </button>
+      </section>
+
+      <div class="engraving" aria-hidden="true"><i></i></div>
+      <button id="settings-open" class="ledger-button settings-open" type="button" aria-haspopup="dialog">设置</button>
+      <p class="save-indicator" id="save-indicator" role="status">本机自动存档</p>
+    </aside>
+
+    <button id="ledger-toggle" type="button" aria-label="收起资源统计面板" aria-controls="resource-ledger" aria-expanded="true">‹</button>
+    <div id="compact-resources" aria-label="魔法因子数量" hidden>
+      <span>α <b>0</b></span><span>β <b>0</b></span><span>γ <b>0</b></span>
+    </div>
+    <main class="workbench" aria-label="炼金工作区">
+      <section id="laboratory-view" aria-label="魔法区域">
+      <button id="realm-run-link" type="button" class="return-button" hidden>炼金秘境 α · 查看本轮</button>
+      <div class="factor-action">
+        <div class="button-wrap">
+          <button type="button" id="collect-alpha" class="sigil-button"
+                  aria-label="收集魔法因子α" aria-describedby="key-hint" aria-keyshortcuts="1" title="每秒最多 25 次手动点击">
+            <span class="sigil" aria-hidden="true"><span>α</span></span>
+          </button>
+          <span class="gain" id="gain" aria-hidden="true">+1</span>
+        </div>
+        <div class="action-label">
+          <h2>魔法因子<span class="alpha-letter">α</span></h2>
+          <p id="key-hint">点击或按 <kbd>1</kbd> 收集</p>
+          <p id="click-yield" hidden></p>
+        </div>
+      </div>
+      <div class="factor-action beta-action" id="beta-action" hidden>
+        <button type="button" id="buy-beta" class="sigil-button beta-button" aria-label="购买一个魔法因子β">
+          <span class="sigil" aria-hidden="true"><span>β</span></span>
+        </button>
+        <div class="action-label">
+          <h2>魔法因子<span class="alpha-letter">β</span></h2>
+          <p id="beta-cost"></p><p id="beta-rate"></p>
+        </div>
+        <button id="auto-buy-beta" class="auto-buy-button" type="button" aria-pressed="false" hidden>
+          <span>自动购买 β</span><strong id="auto-buy-beta-state">关</strong>
+        </button>
+      </div>
+      <div class="factor-action beta-action" id="gamma-action" hidden>
+        <button type="button" id="buy-gamma" class="sigil-button gamma-button" aria-label="购买一个魔法因子γ">
+          <span class="sigil" aria-hidden="true"><span>γ</span></span>
+        </button>
+        <div class="action-label">
+          <h2>魔法因子<span class="alpha-letter">γ</span></h2>
+          <p id="gamma-cost"></p><p id="gamma-bundle"></p><p id="gamma-effect"></p>
+        </div>
+        <button id="reset-gamma-run" class="return-button gamma-reset-button" type="button"
+                title="重置 α 和 β，刷新免费 β 购买次数" hidden>获取0γ来重置</button>
+      </div>
+      <p id="discovery-notice" class="discovery-notice" role="status"></p>
+      <p id="offline-notice" class="discovery-notice" role="status" hidden></p>
+      </section>
+
+      <section id="alchemy-view" class="alchemy-view" aria-labelledby="alchemy-heading" hidden>
+        <h2 id="alchemy-heading">炼金区域</h2>
+        <nav id="alchemy-tabs" class="subnav" aria-label="炼金分区" hidden>
+          <button id="magic-alchemy-tab" type="button" aria-pressed="true">魔法炼金</button>
+          <button id="realm-alchemy-tab" type="button" aria-pressed="false">秘境炼金</button>
+        </nav>
+        <div id="magic-alchemy">
+        <section class="upgrade-band alpha-band" aria-labelledby="alpha-alchemy-heading">
+          <h3 id="alpha-alchemy-heading"><span>α</span> 炼金术</h3>
+          <div class="upgrade-grid">
+            <button id="upgrade-alphaAutomation" class="upgrade-card" type="button">
+              <strong><span class="al-code">Al11</span> 自动收集 α</strong><span>每级增加 1 次等效点击 / 秒</span><span class="upgrade-status"></span>
+            </button>
+            <button id="upgrade-alphaClickBoost" class="upgrade-card" type="button">
+              <strong><span class="al-code">Al12</span> 强化点击</strong><span id="alpha-click-boost-effect">提高 β 提供的 α 点击增益。每级 ×1.3。</span><span class="upgrade-status"></span>
+            </button>
+            <button id="upgrade-alphaUpgradeDiscount" class="upgrade-card" type="button">
+              <strong><span class="al-code">Al13</span> 降低 α 升级价格</strong><span id="alpha-discount-effect">Al11 和 Al12 的价格每级 ×0.8</span><span class="upgrade-status"></span>
+            </button>
+            <button id="upgrade-alphaClickLevelUnlock" class="upgrade-card" type="button" data-a4-upgrade hidden disabled>
+              <strong><span class="al-code">Al14</span> 扩展 α 收集与强化</strong><span>提高 Al11 和 Al12 的等级上限。</span><span class="upgrade-status"></span>
+            </button>
+            <button id="upgrade-alphaDiscountLevelUnlock" class="upgrade-card" type="button" data-a4-upgrade hidden disabled>
+              <strong><span class="al-code">Al15</span> 扩展 α 折扣</strong><span>提高 Al13 的等级上限，并强化其折扣。</span><span class="upgrade-status"></span>
+            </button>
+          </div>
+        </section>
+        <section class="upgrade-band beta-band" aria-labelledby="beta-alchemy-heading">
+          <h3 id="beta-alchemy-heading"><span>β</span> 炼金术</h3>
+          <div class="upgrade-grid">
+            <button id="upgrade-betaRetention" class="upgrade-card" type="button">
+              <strong><span class="al-code">Al21</span> 保留 β</strong><span>每次 γ 重置后保留 1 β</span><span class="upgrade-status"></span>
+            </button>
+            <button id="upgrade-betaAutomation" class="upgrade-card" type="button">
+              <strong><span class="al-code">Al22</span> 自动购买 β</strong><span>α足够时，自动获取β。</span><span class="upgrade-status"></span>
+            </button>
+            <button id="upgrade-betaPriceReduction" class="upgrade-card" type="button">
+              <strong><span class="al-code">Al23</span> 降低 β 起价</strong>
+              <span>降低 β 起价和指数涨幅。</span>
+              <span class="upgrade-status"></span>
+            </button>
+            <button id="upgrade-betaClickProduction" class="upgrade-card" type="button" data-a4-upgrade hidden disabled>
+              <strong><span class="al-code">Al24</span> 强化 β 产量</strong><span>β 每秒额外产出一次当前的 α 点击收益。</span><span class="upgrade-status"></span>
+            </button>
+            <button id="upgrade-betaAutomationSpeed" class="upgrade-card" type="button" data-a4-upgrade hidden disabled>
+              <strong><span class="al-code">Al25</span> 加速 β 自动购买</strong>
+              <span id="beta-auto-speed-effect">每级使 β 自动购买速度 ×1.3。</span>
+              <span class="upgrade-status"></span>
+            </button>
+          </div>
+        </section>
+        <section class="upgrade-band gamma-band" aria-labelledby="gamma-alchemy-heading">
+          <h3 id="gamma-alchemy-heading"><span>γ</span> 炼金术</h3>
+          <div class="upgrade-grid">
+            <button id="upgrade-gammaAlphaBoost" class="upgrade-card" type="button" disabled>
+              <strong><span class="al-code">Al31</span> 强化点击乘区</strong>
+              <span>根据持有的 γ 数量强化 Al12。</span>
+              <span class="upgrade-status"></span>
+            </button>
+            <button id="upgrade-gammaFreeBeta" class="upgrade-card" type="button" disabled>
+              <strong><span class="al-code">Al32</span> 免费购买 β</strong>
+              <span>每持有 1 γ，每轮可免费购买 1 笔 β。免费获得的 β 不计入涨价基数。</span>
+              <span>购买 β 炼金升级时自动触发 γ 级重置。</span>
+              <span class="upgrade-status">封锁 · 需购买 Al31</span>
+            </button>
+            <button id="upgrade-gammaBatchBoost" class="upgrade-card" type="button" disabled>
+              <strong><span class="al-code">Al33</span> 强化 β 批量购买</strong>
+              <span>按持有的 γ 提高每笔获得的 β。</span>
+              <span class="upgrade-status">封锁 · 需购买 Al32</span>
+            </button>
+            <button id="upgrade-gammaBulkPurchase" class="upgrade-card" type="button" data-a4-upgrade hidden disabled>
+              <strong><span class="al-code">Al34</span> 批量购买 γ</strong><span>按当前持有的 β 一次购买尽可能多的 γ。</span><span class="upgrade-status"></span>
+            </button>
+            <button id="upgrade-gammaKeepsResources" class="upgrade-card" type="button" data-a4-upgrade hidden disabled>
+              <strong><span class="al-code">Al35</span> 保留前置资源</strong><span>购买 γ 时保留资源。</span><span class="upgrade-status"></span>
+            </button>
+          </div>
+        </section>
+        </div>
+        <section id="realm-alchemy" hidden>
+          <nav class="subnav tree-tabs" aria-label="炼金树"><button id="alpha-tree-tab" type="button" aria-pressed="true">α 炼金树</button></nav>
+          <div id="tree-viewport" tabindex="0" aria-label="α 炼金树，可拖动或按方向键移动">
+            <div id="tree-plane">
+              <button class="tree-node tree-root" id="tree-root" type="button" data-ss="ss-0" aria-label="ss-0" aria-describedby="tree-detail">α</button>
+              <div class="tree-orbit">
+                <svg class="tree-circle" viewBox="-180 -180 360 360" aria-hidden="true">
+                  <circle class="tree-ring" r="138"></circle>
+                  <circle class="tree-ring tree-ring-ticks" r="146"></circle>
+                  <path class="tree-inverted-triangle" d="M-239.023-138H239.023L0 276Z"></path>
+                  <path data-link="ss-1" d="M0 0V-138"></path>
+                  <path data-link="ss-2" d="M0 0L-119.5115 69"></path>
+                  <path data-link="ss-3" d="M0 0L119.5115 69"></path>
+                  <path data-link="ss-1-2" d="M0-138L-119.5115-69V69" hidden></path>
+                  <path data-link="ss-1-3" d="M0-138L119.5115-69V69" hidden></path>
+                  <path data-link="ss-2-3" d="M-119.5115 69L0 138L119.5115 69" hidden></path>
+                  <path data-link="ss-1-23" d="M-119.5115-69L0-276L119.5115-69" hidden></path>
+                  <path data-link="ss-2-13" d="M-119.5115-69L-239.023 138H0" hidden></path>
+                  <path data-link="ss-3-12" d="M119.5115-69L239.023 138H0" hidden></path>
+                  <path class="tree-outer-arc" data-link="ss-4-1" d="M-239.023 138A276 276 0 0 1-239.023-138A276 276 0 0 1 0-276" hidden></path>
+                  <path class="tree-outer-arc" data-link="ss-4-2" d="M0-276A276 276 0 0 1 239.023-138A276 276 0 0 1 239.023 138" hidden></path>
+                  <path class="tree-outer-arc" data-link="ss-4-3" d="M239.023 138A276 276 0 0 1 0 276A276 276 0 0 1-239.023 138" hidden></path>
+                </svg>
+                <button class="tree-node node-north branch" type="button" data-ss="ss-1" aria-label="ss-1" aria-describedby="tree-detail">◇</button>
+                <button class="tree-node node-west branch" type="button" data-ss="ss-2" aria-label="ss-2" aria-describedby="tree-detail">◇</button>
+                <button class="tree-node node-east branch" type="button" data-ss="ss-3" aria-label="ss-3" aria-describedby="tree-detail">◇</button>
+                <button class="tree-node" type="button" data-ss="ss-1-2" aria-label="ss-1-2" aria-describedby="tree-detail" hidden>◇</button>
+                <button class="tree-node" type="button" data-ss="ss-1-3" aria-label="ss-1-3" aria-describedby="tree-detail" hidden>◇</button>
+                <button class="tree-node" type="button" data-ss="ss-2-3" aria-label="ss-2-3" aria-describedby="tree-detail" hidden>◇</button>
+                <button class="tree-node tree-node-outer" type="button" data-ss="ss-1-23" aria-label="ss-1-23" aria-describedby="tree-detail" hidden>◇</button>
+                <button class="tree-node tree-node-outer" type="button" data-ss="ss-2-13" aria-label="ss-2-13" aria-describedby="tree-detail" hidden>◇</button>
+                <button class="tree-node tree-node-outer" type="button" data-ss="ss-3-12" aria-label="ss-3-12" aria-describedby="tree-detail" hidden>◇</button>
+                <button class="tree-node tree-node-final" type="button" data-ss="ss-4-1" aria-label="ss-4-1" aria-describedby="tree-detail" hidden>◇</button>
+                <button class="tree-node tree-node-final" type="button" data-ss="ss-4-2" aria-label="ss-4-2" aria-describedby="tree-detail" hidden>◇</button>
+                <button class="tree-node tree-node-final" type="button" data-ss="ss-4-3" aria-label="ss-4-3" aria-describedby="tree-detail" hidden>◇</button>
+              </div>
+            </div>
+            <div id="tree-detail" class="realm-details" role="status" hidden></div>
+          </div>
+        </section>
+      </section>
+
+      <section id="realm-view" aria-labelledby="realm-heading" hidden>
+        <h2 id="realm-heading">秘境区域</h2>
+        <div class="realm-stage"><div class="portal-group">
+          <button type="button" id="realm-portal" class="realm-gate" aria-label="炼金秘境 α" aria-describedby="realm-details">
+            <span class="portal-ring" aria-hidden="true"></span>
+            <span id="realm-seal" class="portal-lock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
+            <span id="realm-glyph" class="portal-alpha" aria-hidden="true" hidden>α</span>
+          </button>
+          <section id="realm-details" class="realm-details">
+            <h3>炼金秘境 α</h3>
+            <p id="realm-requirement">解锁条件　1e75 α</p>
+            <div id="realm-rules" hidden>
+              <p>进入秘境后，重置所有 γ，<span id="realm-al11-rule">禁用 Al11、Al22、Al35</span>。大幅削弱 Al12。α 获取量根据 α 数量获得减益。</p>
+              <p>退出秘境时，根据本轮最高 γ 和当前 γ，分别结算炼金因子 α<sub>max</sub> 和炼金因子 α。本轮获得至少 1 γ 后退出，即可完成一次秘境。</p>
+            </div>
+            <p id="realm-action-hint"></p>
+            <p id="realm-receipt" role="status" hidden></p>
+          </section>
+        </div>
+        <section id="realm-beta" class="portal-group realm-beta" aria-labelledby="realm-beta-title" hidden>
+          <div class="realm-gate realm-gate-beta" aria-hidden="true">
+            <span class="portal-ring"></span>
+            <span class="portal-alpha">β</span>
+          </div>
+          <div class="realm-beta-caption">
+            <h3 id="realm-beta-title">炼金秘境 β</h3>
+            <p>已解锁 · 玩法待设定</p>
+          </div>
+        </section>
+        </div>
+      </section>
+
+      <section id="achievement-view" class="achievement-view" aria-labelledby="achievement-heading" hidden>
+        <header class="achievement-heading">
+          <h2 id="achievement-heading">成就</h2>
+          <button type="button" id="return-laboratory" class="return-button">返回工作区</button>
+        </header>
+        <div class="achievement-stage">
+          <div class="shelf-caption"><span>已完成</span><strong id="achievement-count">0 / 13</strong></div>
+          <div class="achievement-scroll"><ol class="achievement-grid" id="achievement-grid" aria-label="13 项成就"></ol></div>
+          <div class="detail-area">
+            <p id="detail-hint" class="detail-hint">悬停查看条件与奖励，点击展开详情</p>
+            <section id="achievement-detail" class="achievement-detail" aria-labelledby="detail-name" hidden>
+              <div class="detail-heading"><h3 id="detail-name"></h3><span id="detail-state"></span></div>
+              <p id="detail-locked"></p>
+              <div id="detail-content">
+                <dl class="detail-facts">
+                  <div><dt>达成条件</dt><dd id="detail-condition"></dd></div>
+                  <div><dt>完成奖励</dt><dd id="detail-reward"></dd></div>
+                </dl>
+                <div class="detail-progress" id="detail-progress">
+                  <progress id="alpha-progress" max="169" value="0" aria-label="魔法因子α收集进度"></progress>
+                  <span id="progress-value"></span>
+                </div>
+              </div>
+              <p id="description-hint" class="description-hint">点击查看描述</p>
+              <p id="achievement-description" class="achievement-description" hidden></p>
+            </section>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div id="unlock-shield" aria-label="秘境封印正在破碎" role="status" hidden></div>
+  <button id="sticky-alpha" class="sticky-alpha" type="button" aria-pressed="false"
+          title="长按 0.3 秒开关，拖动调整位置" hidden>粘滞 α · 关</button>
+  <p id="sticky-hint" class="sticky-hint" role="status" hidden>开启后每秒点击 α 12 次，但禁用原本的 α 点击。</p>
+
+  <dialog id="settings-dialog" class="settings-dialog" aria-labelledby="settings-title">
+    <h2 id="settings-title">设置</h2>
+    <div class="settings-actions">
+      <button type="button" id="toggle-sticky-alpha" aria-controls="sticky-alpha" aria-pressed="false">粘滞键获取</button>
+      <button type="button" id="export-save">导出存档</button>
+      <button type="button" id="import-save">导入存档</button>
+      <button type="button" id="reset-game" aria-haspopup="dialog">完全重置</button>
+      <input type="file" id="save-file" accept=".json,application/json" hidden>
+    </div>
+    <div class="reset-actions">
+      <button type="button" id="settings-close" autofocus>关闭</button>
+    </div>
+  </dialog>
+
+  <dialog id="reset-dialog" class="reset-dialog" role="alertdialog" aria-labelledby="reset-title" aria-describedby="reset-warning">
+    <h2 id="reset-title">完全重置</h2>
+    <p id="reset-warning" aria-live="polite"></p>
+    <div class="reset-actions">
+      <button type="button" id="reset-no" autofocus>否</button>
+      <button type="button" id="reset-yes">是</button>
+    </div>
+  </dialog>
+
+  <template id="alpha-resource">
+    <div class="resource-row">
+      <dt>
+        <span class="resource-icon" aria-hidden="true">α</span>
+        <span class="resource-name">魔法因子α</span>
+      </dt>
+      <dd class="resource-total">0</dd>
+    </div>
+  </template>
+  <script src="./economy.js"></script>
+  <script src="./progress.js"></script>
+  <script src="./realm-ui.js"></script>
+  <script src="./alchemy.js"></script>
+</body>
+</html>
