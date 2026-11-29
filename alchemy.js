@@ -438,6 +438,8 @@ function showOfflineReport({ elapsed, alpha, beta, spent }) {
   notice.hidden = false;
 }
 
+const pagesLoading = byId("pages-loading");
+if (pagesLoading) window.dispatchEvent(new Event("alchemy:preparing"));
 updateTiles();
 const store = createProgressStore(renderAmount, (label, mode) => {
   const status = byId("save-indicator");
@@ -637,7 +639,7 @@ collectButton.addEventListener("click", () => {
 });
 
 document.addEventListener("keydown", event => {
-  if (resetDialog.open || settingsDialog.open) return;
+  if ((pagesLoading && !pagesLoading.hidden) || resetDialog.open || settingsDialog.open) return;
   if (event.key === "Escape" && selected >= 0) { hideDetail(); return; }
   if (laboratory.hidden || market.stickyAlphaAt !== null || event.key !== "1" ||
       event.repeat || event.isComposing || event.defaultPrevented) return;
@@ -647,3 +649,13 @@ document.addEventListener("keydown", event => {
   event.preventDefault();
   collectButton.click();
 });
+
+if (pagesLoading) {
+  store.ready.then(
+    () => window.dispatchEvent(new Event("alchemy:ready")),
+    error => {
+      console.error(error);
+      window.dispatchEvent(new Event("alchemy:startup-error"));
+    }
+  );
+}

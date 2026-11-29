@@ -221,7 +221,7 @@ function createProgressStore(render, showStatus, showOffline) {
       const spent = BigInt(settled.spent) - BigInt(beforeGap.spent);
       if (until - from >= 1000 && (alpha > 0n || beta > 0)) report = { elapsed: until - from, alpha, beta, spent };
     });
-    Promise.resolve(restoration).then(() => { if (report) showOffline?.(report); });
+    return Promise.resolve(restoration).then(() => { if (report) showOffline?.(report); });
   }
 
   async function autoBuyBeta() {
@@ -254,7 +254,7 @@ function createProgressStore(render, showStatus, showOffline) {
 
   state = load();
   paint();
-  restoreOffline();
+  const ready = restoreOffline();
   window.addEventListener("storage", event => {
     if (event.key === key) { state = load(); paint(); }
   });
@@ -284,6 +284,7 @@ function createProgressStore(render, showStatus, showOffline) {
   requestAnimationFrame(refresh);
 
   return {
+    ready,
     increment() {
       return act(s => {
         if (s.market.stickyAlphaAt !== null) return false;

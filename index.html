@@ -2,20 +2,115 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self'; script-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'self' 'sha256-GWXOk3aCI8UE33/oerrnU38lgwsxOg44Dvx31Tjo6XQ='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#18161c">
   <meta name="description" content="点击炼金符印或按数字键 1，收集魔法因子α。">
   <title>炼金魔法</title>
   <link rel="icon" href="data:,">
-  <link rel="stylesheet" href="./alchemy.css">
+  <style>
+  html { color-scheme: dark; background: #17161e; }
+  #pages-loading[hidden], #pages-loading a[hidden] { display: none; }
+  #pages-loading:not([hidden]) ~ .sticky-alpha { display: none; }
+  #pages-loading {
+    position: fixed;
+    inset: 0;
+    z-index: 10000;
+    display: grid;
+    place-items: center;
+    padding: 1.5rem;
+    text-align: center;
+    background: radial-gradient(ellipse at 50% 32%, #352a31, #17161e 65%);
+    color: #f3e5c9;
+    font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
+  }
+  #pages-loading h1 { margin: 1.25rem 0 .55rem; font-size: 1.5rem; letter-spacing: .14em; }
+  #pages-loading p { margin: 0; color: #c1b0a3; line-height: 1.6; }
+  #pages-loading a { display: inline-block; margin-top: 1rem; color: #e9bd7b; }
+  #loading-sigil {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 3.5rem;
+    height: 3.5rem;
+    margin: auto;
+    font: italic 2rem Georgia, serif;
+    color: #e2bd83;
+  }
+  #loading-sigil::before {
+    content: "";
+    position: absolute;
+    inset: .2rem;
+    border: 1px solid #a788626b;
+    border-top-color: #f0cc90;
+    border-radius: 50%;
+    animation: loading-turn 1.8s linear infinite;
+  }
+  @keyframes loading-turn { to { transform: rotate(1turn); } }
+  @media (prefers-reduced-motion: reduce) { #loading-sigil::before { animation: none; } }
+</style>
 </head>
 <body>
+<section id="pages-loading" aria-labelledby="pages-loading-title">
+  <div>
+    <span id="loading-sigil" aria-hidden="true">α</span>
+    <h1 id="pages-loading-title">炼金魔法</h1>
+    <p id="pages-loading-status" role="status">正在加载游戏…</p>
+    <a id="pages-loading-retry" href="" hidden>重新加载</a>
+    <noscript><p>启用 JavaScript 后即可游玩。</p></noscript>
+  </div>
+</section>
+<script>
+  (() => {
+    const screen = document.getElementById("pages-loading");
+    const status = document.getElementById("pages-loading-status");
+    const retry = document.getElementById("pages-loading-retry");
+    const theme = document.createElement("link");
+    let styled = false;
+    let ready = false;
+
+    function showRetry(message) {
+      if (screen.hidden) return;
+      status.textContent = message;
+      retry.hidden = false;
+    }
+
+    const waiting = setTimeout(() => showRetry("加载时间较长，可以继续等待或重新加载。"), 12000);
+    const failed = () => {
+      clearTimeout(waiting);
+      showRetry("游戏资源加载失败，请重新加载。");
+    };
+    const onError = event => {
+      if (event.target instanceof HTMLScriptElement || event instanceof ErrorEvent) failed();
+    };
+    function revealGame() {
+      if (!styled || !ready) return;
+      clearTimeout(waiting);
+      window.removeEventListener("error", onError, true);
+      document.querySelector(".game").hidden = false;
+      screen.hidden = true;
+      const background = document.querySelector(".backdrop img");
+      background.src = background.dataset.src;
+    }
+
+    window.addEventListener("error", onError, true);
+    window.addEventListener("alchemy:preparing", () => {
+      if (retry.hidden) status.textContent = "正在读取存档并结算离线收益…";
+    }, { once: true });
+    window.addEventListener("alchemy:ready", () => { ready = true; revealGame(); }, { once: true });
+    window.addEventListener("alchemy:startup-error", failed, { once: true });
+    theme.rel = "stylesheet";
+    theme.href = "./alchemy.css?asset=67ed155f062b";
+    theme.onload = () => { styled = true; revealGame(); };
+    theme.onerror = failed;
+    document.head.append(theme);
+  })();
+</script>
   <div class="backdrop" aria-hidden="true">
-    <img src="./starfield.png" alt="" draggable="false">
+    <img data-src="./starfield.png?asset=67ed155f062b" decoding="async" fetchpriority="low" alt="" draggable="false">
   </div>
 
-  <div class="game">
+  <div class="game" hidden>
     <aside id="resource-ledger" class="ledger" aria-labelledby="resource-heading">
       <header class="brand">
         <span class="brand-seal" aria-hidden="true"><i class="flask"></i></span>
@@ -311,9 +406,9 @@
       <dd class="resource-total">0</dd>
     </div>
   </template>
-  <script src="./economy.js"></script>
-  <script src="./progress.js"></script>
-  <script src="./realm-ui.js"></script>
-  <script src="./alchemy.js"></script>
+  <script defer src="./economy.js?asset=67ed155f062b"></script>
+  <script defer src="./progress.js?asset=67ed155f062b"></script>
+  <script defer src="./realm-ui.js?asset=67ed155f062b"></script>
+  <script defer src="./alchemy.js?asset=67ed155f062b"></script>
 </body>
 </html>
