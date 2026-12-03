@@ -314,7 +314,7 @@ function createRealmUI() {
     chart.append(halo,coreRing,betaMark);
   }
   function renderEnchants(m) {
-    enchantTab.hidden = !m.alchemyBetaMax;
+    enchantTab.hidden = !economy.enchantEnabled || !m.alchemyBetaMax;
     if (enchantTab.hidden && !enchantTree.hidden) selectEnchant(false);
     if (enchantTab.hidden) return;
     for(const {button,id,previous,group,coreStar,ring,levelRings} of enchantButtons) {
@@ -514,8 +514,8 @@ function createRealmUI() {
     } else deltaRow.remove();
     byId("compact-delta").hidden = !m.deltaSeen;
     renderResourceTotal(compactTotals[3], factorCount(m.delta));
-    renderRecord(realmAlpha, m.alchemyAlphaMax, m.alchemyAlpha);
     renderRecord(realmBeta, m.alchemyBetaMax, m.alchemyBeta);
+    renderRecord(realmAlpha, m.alchemyAlphaMax, m.alchemyAlpha);
   }
   return { render, renderFactors, recenter };
 }
