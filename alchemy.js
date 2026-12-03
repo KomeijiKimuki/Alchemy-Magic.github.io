@@ -107,6 +107,7 @@ let feedback, noticeTimer, hideTimer;
 let activeView = "magic", returnArea = "magic";
 let lastPeakPaint = -Infinity, lastOutsideGamma = 0;
 let market = AlchemyEconomy.empty(), baseBetaPrice, cachedBundle, lastAffordable, painted = false;
+let lastBetaPriceAt = 0, cachedBetaPrice = 0n, lastBetaRateAt = 0;
 const realmUI = createRealmUI();
 const tiles = achievements.map((achievement, index) => {
   const item = document.createElement("li");
@@ -497,7 +498,13 @@ function renderAmount(value, clicked, quote, nanos, time) {
   const bundleFits = betaYield > 0 && betaYield <= AlchemyEconomy.betaCapacity(quote) - quote.beta;
   const exchangeDisabled = (quote.inBetaRealm && !quote.deltaUpgrades.includes("beta6")) || AlchemyEconomy.continuousBeta(quote);
   if (betaTermsChanged) baseBetaPrice = exchangeDisabled ? 0n : AlchemyEconomy.betaBasePurchasePrice(quote);
-  const betaPrice = AlchemyEconomy.betaPurchasePrice(quote, nanos, baseBetaPrice, Date.now());
+  const priceNow = Date.now();
+  const priceInterval = quote.inBetaRealm ? 500 : 250;
+  if (baseBetaPrice === undefined || priceNow - lastBetaPriceAt >= priceInterval) {
+    lastBetaPriceAt = priceNow;
+    cachedBetaPrice = AlchemyEconomy.betaPurchasePrice(quote, nanos, baseBetaPrice, priceNow);
+  }
+  const betaPrice = cachedBetaPrice;
   const affordable = !exchangeDisabled && bundleFits && nanos >= betaPrice;
   const changed = quote.inRealm || alpha !== value || quote.revision !== market.revision || quoteChanged || clickBoostChanged || stickyChanged ||
     quote.betaAutoEnabled !== market.betaAutoEnabled ||
@@ -554,7 +561,11 @@ function renderAmount(value, clicked, quote, nanos, time) {
     const wholeYield = AlchemyEconomy.currentClickYield(market, nanos) / AlchemyEconomy.scale;
     byId("click-yield").textContent = "每次点击至少获得 " + factorCount(wholeYield) + " α，余量累计";
   }
-  byId("beta-rate").textContent = "当前产量 " + alphaUnits(AlchemyEconomy.betaProduction(market, 1000n, undefined, Date.now(), nanos)) + " α / 秒";
+  const rateNow = Date.now();
+  if (rateNow - lastBetaRateAt >= 1000) {
+    lastBetaRateAt = rateNow;
+    byId("beta-rate").textContent = "当前产量 " + alphaUnits(AlchemyEconomy.betaProduction(market, 1000n, undefined, rateNow, nanos)) + " α / 秒";
+  }
   if (gammaQuoteChanged) {
     const quote = AlchemyEconomy.quoteGamma(market, Date.now());
     const gammaButton = byId("buy-gamma");

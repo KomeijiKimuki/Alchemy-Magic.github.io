@@ -405,9 +405,15 @@ function createProgressStore(render, showStatus, showOffline) {
   window.addEventListener("pageshow", event => { if (event.persisted) restoreOffline(); });
   setInterval(checkpoint, 60000);
   setTimeout(autoBuyBeta, 100);
-  function refresh() {
-    const stickyActive = state.market.stickyAlphaAt !== null;
-    if (!document.hidden && (state.market.beta || state.market.alphaAutomation || stickyActive || !document.getElementById("achievement-view").hidden)) paint(stickyActive);
+  let lastPaintAt = 0;
+  function refresh(now = 0) {
+    // Heavy BigInt economy math only needs a few fps; CSS animations stay smooth.
+    const interval = state.market.inBetaRealm ? 250 : 100;
+    if (now - lastPaintAt >= interval) {
+      lastPaintAt = now;
+      const stickyActive = state.market.stickyAlphaAt !== null;
+      if (!document.hidden && (state.market.beta || state.market.alphaAutomation || stickyActive || !document.getElementById("achievement-view").hidden)) paint(stickyActive);
+    }
     requestAnimationFrame(refresh);
   }
   requestAnimationFrame(refresh);

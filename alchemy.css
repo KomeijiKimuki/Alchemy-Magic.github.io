@@ -1,4 +1,4 @@
-:root {
+﻿:root {
   color-scheme: dark;
   --ink: #17161e;
   --text: #eee6d7;
@@ -30,9 +30,9 @@ img { -webkit-user-drag: none; }
   width: 100%;
   height: 100%;
   object-fit: cover;
-  opacity: 0.33;
-  filter: blur(2.8px) saturate(0.56) contrast(0.87);
-  transform: scale(1.015);
+  opacity: 0.3;
+  filter: none;
+  transform: none;
 }
 
 .backdrop::after {
@@ -921,13 +921,13 @@ kbd {
     radial-gradient(ellipse 34% 28% at 62% 16%, #ffffff14, transparent 72%),
     radial-gradient(ellipse 22% 18% at 16% 84%, #ffffff1a, transparent 70%);
   filter: blur(10px);
-  animation: omega-fog 18s ease-in-out infinite alternate;
+  animation: none;
 }
 .upgrade-card[data-delta$="Omega"]::after {
   content: ""; position: absolute; inset: -25%; z-index: -1; border-radius: 50%; pointer-events: none;
   background: conic-gradient(from 20deg, transparent 0 52%, color-mix(in srgb, var(--omega-tint) 26%, transparent) 60%, transparent 68%, #ffffff10 74%, transparent 82%);
   filter: blur(7px); mix-blend-mode: screen;
-  animation: omega-spin 30s linear infinite;
+  animation: none;
 }
 .upgrade-card[data-delta$="Omega"]:disabled { opacity: 1; cursor: default; }
 .upgrade-card[data-delta$="Omega"] .omega-mark {
@@ -1013,7 +1013,7 @@ kbd {
 #enchant-detail {margin-top:.6rem;padding:.55rem .8rem;border:1px solid #53454d;border-radius:.5rem;background:#221b2e;color:#cfc6e2;font-size:.85rem;line-height:1.7}
 #enchant-detail strong {color:#e8c98d;letter-spacing:.05em}
 .en-star[data-state="owned"] .en-halo {opacity:.12}
-.en-star[data-state="owned"] .en-core {fill:var(--en-color);filter:url(#en-glow)}
+.en-star[data-state="owned"] .en-core {fill:var(--en-color);stroke-width:1.6}
 .en-star[data-state="open"] .en-ring {opacity:.55}
 .en-star[data-state="open"] .en-core {fill:#221b30;stroke-width:2}
 .en-star[data-state="locked"] .en-core {fill:#2c2538;opacity:.55}
@@ -1053,7 +1053,7 @@ kbd {
     radial-gradient(circle at 50% 55%, #000 0 24%, transparent 50%),
     conic-gradient(from 0deg, #0000 0 38%, #2c2154aa 50%, #0000 62%, #1b143399 76%, #0000 90%);
   filter: blur(16px);
-  animation: omega-void 26s linear infinite;
+  animation: none;
 }
 .upgrade-card[data-delta="omega"]::after, .upgrade-card[data-delta="omegaOne"]::after {
   content: ""; position: absolute; inset: 0; z-index: -1; border-radius: inherit; pointer-events: none;
