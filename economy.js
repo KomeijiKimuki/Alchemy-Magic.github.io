@@ -129,7 +129,7 @@ function powerAlpha(units, exponent) {
 
 // Money and production use billionths of an alpha.
 const AlchemyEconomy = {
-  // 附魔树阶段临时封禁；改回 true 即恢复全部后续内容。
+  // 附魔树阶段默认启用；GitHub 网页版构建时单独把该常量替换为 false。
   enchantEnabled: false,
   deltaCosts: { outside: 1, outside2: 1, outside3: 2, outside4: 2, outsideBetaIncome: 1,
     alpha: 1, alpha2: 1, alpha3: 2, alpha4: 2, alpha5: 2, beta: 1, beta2: 2, beta3: 2, betaAutoAlpha: 1, betaChargeGrant: 2,
