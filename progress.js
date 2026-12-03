@@ -7,19 +7,45 @@ function createProgressStore(render, showStatus, showOffline) {
   const key = starterSave ? "alchemy-magic:offline-v2:starter" : "alchemy-magic:offline-v2";
   const closeTimeKey = key + ":closed-at";
   const economy = AlchemyEconomy;
-  const saveVersion = 28;
+  const saveVersion = 33;
+  const backupKey = key + ":verified";
+  let visibleFrom = document.hidden ? null : Date.now();
+  let recoveryNote = "";
+  let lastVerified;
+  function fingerprint(save) {
+    const canonical = value => value && typeof value === "object" && !Array.isArray(value)
+      ? Object.fromEntries(Object.keys(value).sort().map(k => [k, canonical(value[k])])) : value;
+    const bytes = JSON.stringify(canonical(save));
+    let hash = 2166136261;
+    for (let i = 0; i < bytes.length; i++) hash = Math.imul(hash ^ bytes.charCodeAt(i), 16777619);
+    return (hash >>> 0).toString(16).padStart(8, "0");
+  }
+  function encode(save) { return JSON.stringify({ ...save, integrity: fingerprint(save) }); }
+  function newTime(at) { return { total: 0, visible: 0, through: at, visibleThrough: at }; }
+  function elapsed(time, now) {
+    const end = Math.max(now, time.through);
+    const visible = visibleFrom === null ? 0 : Math.max(0, now - Math.max(visibleFrom, time.visibleThrough));
+    return { total: time.total + end - time.through, visible: Math.min(time.total + end - time.through, time.visible + visible),
+      through: end, visibleThrough: visibleFrom === null ? time.visibleThrough : Math.max(time.visibleThrough, now) };
+  }
   const previousTreePrices = { "ss-4-1": 39, "ss-4-2": 15, "ss-4-3": 24 };
   const alphaClicksPerSecond = 25;
   const alphaClickIntervalMs = 1000;
-  const isCount = value => typeof value === "string" && /^(0|[1-9]\d{0,1023})$/.test(value);
+  const isCount = value => typeof value === "string" && /^(0|[1-9]\d{0,65535})$/.test(value);
   const isInteger = value => Number.isSafeInteger(value) && value >= 0;
-  const initial = () => ({ version: saveVersion, manual: "0", market: economy.empty(), savedAt: Date.now(), alphaClickTimes: [] });
+  const isAlchemyCount = value => isInteger(Math.round(value * 100)) && economy.roundAlchemyAlpha(value) === value;
+  const initial = () => ({ version: saveVersion, manual: "0", market: economy.empty(), savedAt: Date.now(), time: newTime(Date.now()), alphaClickTimes: [] });
   let disk, state, autoQuote;
   try { disk = window.localStorage; } catch { /* Export still works without storage. */ }
 
   function decode(raw) {
     const data = JSON.parse(raw);
     if (isInteger(data?.version) && data.version > saveVersion) throw new FutureSaveVersionError();
+    if (data?.version < 29 && Object.hasOwn(data, "integrity")) throw new Error("存档版本与校验记录不符");
+    if (data?.version >= 29) {
+      const { integrity, ...payload } = data;
+      if (fingerprint(payload) !== integrity) throw new Error("存档校验失败，数据可能已被修改");
+    }
     const m = data?.market;
     const savedAt = data?.version >= 7 ? data.savedAt : Date.now();
     const alphaClickTimes = data?.alphaClickTimes ?? [];
@@ -31,21 +57,61 @@ function createProgressStore(render, showStatus, showOffline) {
       gammaFreeBeta = false, freeBetaOrders = 0, freeBetaUnits = 0, gammaBatchBoost = false,
       alphaClickLevelUnlock = false, alphaDiscountLevelUnlock = false, betaClickProduction = false,
       betaAutomationSpeed = 0, gammaBulkPurchase = false, gammaKeepsResources = false, freeBetaOrderCredit = 0 } = m ?? {};
+    const late = {};
+    for (const field of ["inBetaRealm","deltaSeen","delta","deltaUpgrades","charges","alchemyBeta","alchemyBetaMax",
+      "alphaFoundation","betaFlow","gammaExpansion","flowWork","alchemyAlphaCleared"]) {
+      late[field] = data.version >= 29 ? m?.[field] : economy.empty()[field];
+    }
+    const { inBetaRealm, deltaSeen, delta, deltaUpgrades, charges, gammaExpansion } = late;
+    // Keep version 29 purchases at their original cost until the next reset.
+    late.legacyEm13PaidWithGamma = data.version >= 30 ? m?.legacyEm13PaidWithGamma
+      : data.version === 29 && Array.isArray(deltaUpgrades) && deltaUpgrades.includes("outside3");
+    late.betaGrantOverflow = data.version >= 31 ? m?.betaGrantOverflow : 0;
+    late.alchemyAlphaRestored = data.version >= 32 ? m?.alchemyAlphaRestored : 0;
+    late.enchants = data.version >= 33 ? m.enchants : {};
+    late.betaStartLevel = data.version >= 33 ? m.betaStartLevel : 13;
+    late.betaPaidUnits = data.version >= 33 ? m.betaPaidUnits : 0;
+    if (!late.enchants || typeof late.enchants !== "object" || Array.isArray(late.enchants) ||
+        Object.entries(late.enchants).some(([id,n]) => !/^En-[123]-[1-7]$/.test(id) || !isInteger(n) || n > 3 ||
+          !late.alchemyBetaMax || (+id.at(-1)>1 && !late.enchants[id.slice(0,-1)+(+id.at(-1)-1)])) ||
+        !isInteger(late.betaStartLevel) || late.betaStartLevel > 13 || !isInteger(late.betaPaidUnits) ||
+        (!inBetaRealm && late.betaPaidUnits !== 0)) throw new Error("附魔或秘境购买记录异常");
+    const time = data.version >= 29 ? data.time : newTime(savedAt);
+    if (!time || ![time.total,time.visible,time.through,time.visibleThrough].every(isInteger) ||
+        time.visible > time.total || time.visibleThrough > time.through ||
+        ![inBetaRealm,deltaSeen,late.alphaFoundation,late.betaFlow].every(v => typeof v === "boolean") ||
+        ![delta,late.alchemyBeta,late.alchemyBetaMax,gammaExpansion].every(isInteger) || gammaExpansion > 13 ||
+        !isAlchemyCount(late.alchemyAlphaCleared) || !isAlchemyCount(late.alchemyAlphaRestored) ||
+        !charges || !["alpha","beta","gamma"].every(id => isInteger(charges[id]) && charges[id] <= 60000) ||
+        !Array.isArray(deltaUpgrades) || deltaUpgrades.some(id => typeof id !== "string" || economy.deltaLevel(late,id) > (id.endsWith("Omega") ? 13 : 1) || !economy.deltaVisible(late,id)) ||
+        deltaUpgrades.some(id => (!Object.hasOwn(economy.deltaCosts,id) || economy.deltaCosts[id] === null)) || !isCount(late.flowWork) ||
+        typeof late.legacyEm13PaidWithGamma !== "boolean" ||
+        (late.legacyEm13PaidWithGamma && !deltaUpgrades.includes("outside3")) ||
+        !isInteger(late.betaGrantOverflow) || late.betaGrantOverflow > (inBetaRealm ? economy.betaRealmGrant(late) : 0) ||
+        (data.version < 31 && deltaUpgrades.some(id => ["alpha4", "beta2", "beta3"].includes(id))) ||
+        (data.version < 32 && deltaUpgrades.some(id => ["alpha5", "outsideBetaIncome", "betaAutoAlpha", "betaChargeGrant"].includes(id))) ||
+        delta + economy.spentDelta(late) !== (data.version >= 31 ? economy.totalDelta(late) : charges.alpha + charges.beta + charges.gamma) ||
+        (inBetaRealm && (m.inRealm || !deltaSeen || stickyAlphaAt !== null)) || (deltaSeen && !m.a7Earned) ||
+        (!deltaSeen && (deltaUpgrades.length || delta || late.alphaFoundation || late.betaFlow || gammaExpansion ||
+          late.alchemyBeta || late.alchemyBetaMax))) throw new Error("存档中的计时、秘境或注能账目异常");
+    if (data.version < 31) late.delta += charges.beta + 2 * charges.gamma;
     const highestGamma = Math.max(m?.gamma, peakGamma);
     const { realmOpensAt = 0, inRealm = false, realmRunPeak = 0, realmActivityAt = null, realmTwelveAt = null,
       alchemyAlphaMax = 0, alchemyAlpha = 0, treeRoot = false, treeUpgrades = [], a7Earned = false } = m ?? {};
+    // Owned levels survive leaving the outside region and spending gamma.
+    const historical = { ...m, ...late, gamma: highestGamma, inRealm: false, inBetaRealm: false, deltaUpgrades: ["outside"] };
     if (!isInteger(data?.version) || data.version < 2 || data.version > saveVersion || !isCount(data.manual) || !m ||
         !isInteger(savedAt) ||
         !Array.isArray(alphaClickTimes) || alphaClickTimes.length > alphaClicksPerSecond ||
         alphaClickTimes.some((time, index) => !isInteger(time) || time > savedAt ||
           (index > 0 && time < alphaClickTimes[index - 1])) ||
-        ![m.beta, m.gamma, m.revision, m.at, peakGamma, realmOpensAt, realmRunPeak, alchemyAlphaMax, alchemyAlpha].every(isInteger) ||
+        ![m.beta, m.gamma, m.revision, m.at, peakGamma, realmOpensAt, realmRunPeak, alchemyAlphaMax].every(isInteger) || !isAlchemyCount(alchemyAlpha) ||
         m.beta > economy.betaCapacity(m) || typeof inRealm !== "boolean" || typeof treeRoot !== "boolean" ||
         (realmOpensAt && (highestGamma < economy.a5GammaGoal || realmOpensAt > savedAt + economy.realmUnlockMs)) ||
-        (inRealm && (!realmOpensAt || m.gamma > realmRunPeak)) ||
+        ((inRealm || inBetaRealm) && (!realmOpensAt || m.gamma > realmRunPeak)) ||
         (realmTwelveAt !== null && (!isInteger(realmTwelveAt) || realmTwelveAt > m.at)) ||
         (realmActivityAt !== null && (!inRealm || !isInteger(realmActivityAt) || realmActivityAt > m.at)) ||
-        (!inRealm && realmRunPeak !== 0) || realmRunPeak > highestGamma || alchemyAlphaMax > highestGamma ||
+        (!inRealm && !inBetaRealm && realmRunPeak !== 0) || realmRunPeak > highestGamma || alchemyAlphaMax > highestGamma ||
         (alchemyAlphaMax > 0 && !realmOpensAt) || ((alchemyAlpha || treeRoot) && !alchemyAlphaMax) ||
         typeof a7Earned !== "boolean" || (a7Earned && alchemyAlphaMax < economy.realmGammaCap) ||
         !Array.isArray(treeUpgrades) || treeUpgrades.length > Object.keys(economy.treeNodes).length - 1 ||
@@ -55,10 +121,10 @@ function createProgressStore(render, showStatus, showOffline) {
         (stickyAlphaAt !== null && (!isInteger(stickyAlphaAt) || stickyAlphaAt > m.at)) ||
         ![m.spent, m.earned].every(isCount) || m.revision < highestGamma ||
         !isCount(betaCarry) ||
-        !isInteger(alphaAutomation) || alphaAutomation > economy.upgradeLevelCap("alphaAutomation", { alphaClickLevelUnlock }) ||
-        !isInteger(alphaClickBoost) || alphaClickBoost > economy.upgradeLevelCap("alphaClickBoost", { alphaClickLevelUnlock }) ||
-        !isInteger(alphaUpgradeDiscount) || alphaUpgradeDiscount > economy.upgradeLevelCap("alphaUpgradeDiscount", { alphaDiscountLevelUnlock }) ||
-        !isInteger(betaPriceReduction) || betaPriceReduction > economy.betaPriceReductionMax ||
+        !isInteger(alphaAutomation) || alphaAutomation > economy.upgradeLevelCap("alphaAutomation", historical) ||
+        !isInteger(alphaClickBoost) || alphaClickBoost > economy.upgradeLevelCap("alphaClickBoost", historical) ||
+        !isInteger(alphaUpgradeDiscount) || alphaUpgradeDiscount > economy.upgradeLevelCap("alphaUpgradeDiscount", historical) ||
+        !isInteger(betaPriceReduction) || betaPriceReduction > 13 + 13 * charges.beta ||
         !isInteger(betaAutomationSpeed) || betaAutomationSpeed > economy.betaAutomationSpeedMax ||
         ![betaRetention, betaAutomation, betaAutoEnabled, a4Earned, gammaAlphaBoost, gammaFreeBeta,
           gammaBatchBoost, alphaClickLevelUnlock, alphaDiscountLevelUnlock, betaClickProduction,
@@ -85,11 +151,23 @@ function createProgressStore(render, showStatus, showOffline) {
     if (!isInteger(alchemyAlphaSpent) || alchemyAlphaSpent < minimumSpent || alchemyAlphaSpent > maximumSpent) {
       throw new Error("存档格式无效");
     }
+    if (late.alchemyAlphaRestored > economy.roundAlchemyAlpha(alchemyAlpha + alchemyAlphaSpent + late.alchemyAlphaCleared)) {
+      throw new Error("炼金因子账目异常");
+    }
+    const records = data.version >= 32
+      ? { peakOutsideAlpha: m.peakOutsideAlpha, peakOutsideBeta: m.peakOutsideBeta,
+          peakOutsideGamma: m.peakOutsideGamma, peakAlchemyAlpha: m.peakAlchemyAlpha }
+      : { peakOutsideAlpha: "0", peakOutsideBeta: 0, peakOutsideGamma: highestGamma, peakAlchemyAlpha: alchemyAlpha };
+    if (!isCount(records.peakOutsideAlpha) || !isInteger(records.peakOutsideBeta) ||
+        records.peakOutsideBeta > economy.betaCapacity(m) || !isInteger(records.peakOutsideGamma) ||
+        records.peakOutsideGamma > highestGamma || !isAlchemyCount(records.peakAlchemyAlpha) ||
+        records.peakAlchemyAlpha < alchemyAlpha) throw new Error("最高持有量记录异常");
     const peakMarket = { ...m, gamma: highestGamma, inRealm: false, alchemyAlpha, alchemyAlphaSpent, treeUpgrades };
     const peakYield = gammaBatchBoost ? economy.currentBetaYield(peakMarket) :
       (BigInt(highestGamma) + 1n) * economy.outsideBetaMultiplier(peakMarket);
     const betaPerPurchase = (peakYield + economy.scale - 1n) / economy.scale;
-    if (BigInt(m.beta) > BigInt(m.revision - highestGamma) * betaPerPurchase) {
+    const realmAllowance = inBetaRealm ? BigInt(1 + economy.betaRealmGrant(late)) : 0n;
+    if (BigInt(m.beta) > realmAllowance + BigInt(m.revision - highestGamma) * betaPerPurchase) {
       throw new Error("存档格式无效");
     }
     const carryScale = data.version >= 4 ? economy.scale : BigInt(m.gamma) + 3n;
@@ -109,12 +187,17 @@ function createProgressStore(render, showStatus, showOffline) {
       gammaBulkPurchase, gammaKeepsResources, freeBetaOrderCredit, realmOpensAt, inRealm,
       realmRunPeak, realmTwelveAt: inRealm && m.gamma === 12 ? realmTwelveAt ?? m.at : null,
       realmActivityAt: inRealm ? realmActivityAt ?? m.at : null, alchemyAlphaMax, alchemyAlpha,
-      alchemyAlphaSpent, treeRoot, treeUpgrades, a7Earned };
+      alchemyAlphaSpent, treeRoot, treeUpgrades, a7Earned, ...late, ...records };
     // Older saves could go beyond 13 gamma before the realm limit was enforced.
-    market.alchemyAlphaMax = Math.min(alchemyAlphaMax, economy.realmGammaCap);
-    if (market.inRealm) {
+    if (data.version < 29) market.alchemyAlphaMax = Math.min(alchemyAlphaMax, economy.realmGammaCap);
+    if (market.inRealm && data.version < 29) {
       market.gamma = Math.min(market.gamma, economy.realmGammaCap);
       market.realmRunPeak = Math.min(realmRunPeak, economy.realmGammaCap);
+    }
+    if (inBetaRealm && (BigInt(m.beta) > economy.resourceCap(market,"beta") ||
+        BigInt(m.gamma) > economy.resourceCap(market,"gamma") ||
+        BigInt(data.manual) + BigInt(m.earned) - BigInt(m.spent) > economy.resourceCap(market,"alpha") * economy.scale)) {
+      throw new Error("秘境资源超过持有上限");
     }
     if (data.version < 6) {
       const now = Math.max(Date.now(), market.at);
@@ -129,13 +212,30 @@ function createProgressStore(render, showStatus, showOffline) {
       market.earned = String(economy.produced(market, switchAt, undefined, 8));
       market.stickyAlphaAt = market.at = switchAt;
     }
-    return { version: saveVersion, manual: data.manual, market, savedAt, alphaClickTimes };
+    economy.recordHoldings(market, BigInt(data.manual) + BigInt(market.earned) - BigInt(market.spent));
+    return { version: saveVersion, manual: data.manual, market, savedAt, alphaClickTimes, time };
   }
 
   function load() {
     try {
       const raw = disk?.getItem(key);
-      if (raw) return decode(raw);
+      if (raw) {
+        try {
+          const decoded = decode(raw);
+          lastVerified = raw;
+          return decoded;
+        } catch (error) {
+          recoveryNote = "存档校验异常";
+          const backup = disk.getItem(backupKey);
+          if (backup && backup !== raw) {
+            const recovered = decode(backup);
+            lastVerified = backup;
+            recoveryNote = "已恢复上次有效存档";
+            return recovered;
+          }
+          throw error;
+        }
+      }
       if (!starterSave && disk) {
         const old = JSON.parse(disk.getItem("alchemy-magic:network-saves-v1") || "null");
         const part = old?.parts?.[old.last] || old?.parts?.local;
@@ -159,12 +259,17 @@ function createProgressStore(render, showStatus, showOffline) {
 
   function paint(clicked = false) {
     const balance = economy.balance(BigInt(state.manual), state.market, Date.now());
-    render(balance / economy.scale, clicked, state.market, balance);
-    showStatus(disk ? "本机自动存档" : "可导出存档", disk ? "saved" : "local");
+    render(balance / economy.scale, clicked, state.market, balance, elapsed(state.time, Date.now()));
+    showStatus(recoveryNote || (disk ? "本机自动存档" : "可导出存档"), disk ? "saved" : "local");
   }
 
   function persist() {
-    try { disk?.setItem(key, JSON.stringify(state)); } catch { disk = null; }
+    try {
+      const raw = encode(state);
+      if (lastVerified && lastVerified !== raw) disk?.setItem(backupKey, lastVerified);
+      disk?.setItem(key, raw);
+      lastVerified = raw;
+    } catch { disk = null; }
   }
 
   function settleLegacyClickBoost(s) {
@@ -178,8 +283,12 @@ function createProgressStore(render, showStatus, showOffline) {
       state = load();
       const result = change(state);
       if (result === false) return false;
+      state.time = elapsed(state.time, Date.now());
       settleLegacyClickBoost(state);
       state.savedAt = Math.max(state.savedAt, state.market.at, state.alphaClickTimes.at(-1) ?? 0, Date.now());
+      const market = state.market;
+      const outsideAlpha = market.inRealm || market.inBetaRealm ? null : economy.balance(BigInt(state.manual), market, state.savedAt);
+      economy.recordHoldings(market, outsideAlpha);
       persist();
       paint(clicked);
       return result;
@@ -192,7 +301,13 @@ function createProgressStore(render, showStatus, showOffline) {
   }
 
   const checkpoint = () => edit(() => {});
-  const act = (change, clicked) => edit(s => Date.now() < s.market.realmOpensAt ? false : change(s), clicked);
+  const act = (change, clicked) => edit(s => {
+    if (Date.now() < s.market.realmOpensAt) return false;
+    if (economy.hasDeltaAutomation(s.market)) {
+      s.market = economy.replayBetaAutomation(BigInt(s.manual), s.market, s.market.at, Date.now());
+    }
+    return change(s);
+  }, clicked);
 
   function readCloseTime() {
     try {
@@ -219,7 +334,7 @@ function createProgressStore(render, showStatus, showOffline) {
       const alpha = BigInt(settled.earned) - economy.produced(beforeGap, from, undefined, undefined, manual);
       const beta = settled.beta - beforeGap.beta;
       const spent = BigInt(settled.spent) - BigInt(beforeGap.spent);
-      if (until - from >= 1000 && (alpha > 0n || beta > 0)) report = { elapsed: until - from, alpha, beta, spent };
+      if (until - from >= 1000 && (alpha > 0n || beta > 0)) report = { elapsed: until - from, alpha, beta, spent, flow: economy.continuousBeta(settled), autoLevels: economy.expansionUnlocked(settled) && settled.gammaExpansion > 0 };
     });
     return Promise.resolve(restoration).then(() => { if (report) showOffline?.(report); });
   }
@@ -229,9 +344,17 @@ function createProgressStore(render, showStatus, showOffline) {
     try {
       const market = state.market;
       const now = Date.now();
+      if (!document.hidden && economy.hasDeltaAutomation(market) && now - market.at >= (economy.continuousBeta(market) ? 100 : 1000)) {
+        await edit(s => {
+          const manual = BigInt(s.manual);
+          const replayed = economy.replayBetaAutomation(manual, s.market, Math.max(s.market.at, s.market.realmOpensAt), now);
+          s.market = replayed === s.market ? economy.settleProduction(replayed, now, manual) : replayed;
+        });
+        return;
+      }
       if (document.hidden || !economy.canAutoBuy(market) || now < market.realmOpensAt || now < economy.betaAutoReadyAt(market)) return;
       if (autoQuote?.market !== market) {
-        const fits = economy.betaBundle(market).count <= economy.betaCapacity(market) - market.beta;
+        const fits = (!market.inBetaRealm || market.beta < economy.resourceCap(market,"beta")) && economy.betaBundle(market).count <= economy.betaCapacity(market) - market.beta;
         autoQuote = { market, base: fits ? economy.betaBasePurchasePrice(market) : null };
       }
       if (autoQuote.base === null) return;
@@ -262,8 +385,12 @@ function createProgressStore(render, showStatus, showOffline) {
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
       hiddenAt = Date.now();
-      checkpoint();
+      const closing = hiddenAt;
+      const start = visibleFrom;
+      visibleFrom = null;
+      edit(s => { const active = visibleFrom; visibleFrom = start; s.time = elapsed(s.time, closing); visibleFrom = active; });
     } else {
+      visibleFrom = Date.now();
       state = load();
       paint();
       if (hiddenAt !== null) restoreOffline(hiddenAt);
@@ -271,14 +398,14 @@ function createProgressStore(render, showStatus, showOffline) {
     }
   });
   window.addEventListener("pagehide", () => {
-    try { disk?.setItem(closeTimeKey, String(Date.now())); } catch { /* The last checkpoint is still usable. */ }
+    try { checkpoint(); disk?.setItem(closeTimeKey, String(Date.now())); } catch { /* The last checkpoint is still usable. */ }
   });
   window.addEventListener("pageshow", event => { if (event.persisted) restoreOffline(); });
   setInterval(checkpoint, 60000);
   setTimeout(autoBuyBeta, 100);
   function refresh() {
     const stickyActive = state.market.stickyAlphaAt !== null;
-    if (!document.hidden && (state.market.beta || state.market.alphaAutomation || stickyActive)) paint(stickyActive);
+    if (!document.hidden && (state.market.beta || state.market.alphaAutomation || stickyActive || !document.getElementById("achievement-view").hidden)) paint(stickyActive);
     requestAnimationFrame(refresh);
   }
   requestAnimationFrame(refresh);
@@ -287,7 +414,7 @@ function createProgressStore(render, showStatus, showOffline) {
     ready,
     increment() {
       return act(s => {
-        if (s.market.stickyAlphaAt !== null) return false;
+        if (s.market.inBetaRealm || s.market.stickyAlphaAt !== null) return false;
         const now = Math.max(Date.now(), s.alphaClickTimes.at(-1) ?? 0);
         const recent = s.alphaClickTimes.filter(time => time > now - alphaClickIntervalMs);
         if (recent.length >= alphaClicksPerSecond) return false;
@@ -298,13 +425,14 @@ function createProgressStore(render, showStatus, showOffline) {
         }
         const earned = economy.currentClickYield(s.market, manual + BigInt(s.market.earned) - BigInt(s.market.spent));
         s.manual = String(manual + earned);
+        if (economy.continuousBeta(s.market)) s.market = economy.advanceDelta(BigInt(s.manual), s.market, now, earned);
         s.alphaClickTimes = [...recent, now];
         return earned;
       }, true);
     },
     setStickyAlpha(active) {
       return act(s => {
-        if (active === (s.market.stickyAlphaAt !== null)) return false;
+        if (s.market.inBetaRealm || active === (s.market.stickyAlphaAt !== null)) return false;
         s.market = economy.settleProduction(s.market, Date.now(), BigInt(s.manual));
         s.market.stickyAlphaAt = active ? s.market.at : null;
       });
@@ -339,7 +467,9 @@ function createProgressStore(render, showStatus, showOffline) {
       });
     },
     realmAction(action, nodeId) {
-      const actions = { unlock: economy.unlockRealm, enter: economy.enterRealm, leave: economy.leaveRealm, tree: economy.purchaseTreeNode };
+      const actions = { unlock: economy.unlockRealm, enter: economy.enterRealm, leave: economy.leaveRealm, tree: economy.purchaseTreeNode,
+        enterBeta: economy.enterBetaRealm, leaveBeta: economy.leaveBetaRealm, charge: economy.chargeDelta,
+        enchant: economy.purchaseEnchant, buyDelta: economy.purchaseDelta, resetDelta: economy.resetDelta };
       return act(s => {
         const next = actions[action]?.call(economy, BigInt(s.manual), s.market, Date.now(), nodeId);
         if (!next) return false;
@@ -347,16 +477,33 @@ function createProgressStore(render, showStatus, showOffline) {
         return true;
       }, true);
     },
-    reset() { return act(s => Object.assign(s, initial(), { alphaClickTimes: s.alphaClickTimes })); },
+    reset() {
+      return act(s => {
+        const fresh = initial();
+        visibleFrom = document.hidden ? null : fresh.savedAt;
+        lastVerified = null;
+        try { disk?.removeItem(backupKey); } catch { /* Reset in memory. */ }
+        Object.assign(s, fresh, { alphaClickTimes: s.alphaClickTimes });
+      });
+    },
     exportSave() {
-      const snapshot = load();
+      // Export the in-memory state (the same object persist() writes), not a
+      // re-read from disk: a purchase made since the last load must be included.
+      const snapshot = JSON.parse(JSON.stringify(state));
       settleLegacyClickBoost(snapshot);
-      return JSON.stringify(snapshot);
+      const market = snapshot.market;
+      if (!market.inRealm && !market.inBetaRealm) {
+        economy.recordHoldings(market, economy.balance(BigInt(snapshot.manual), market, Date.now()));
+      }
+      return encode(snapshot);
     },
     importSave(raw) {
       const restored = decode(raw);
       if (!window.confirm("用所选存档替换当前进度？")) return;
-      return act(s => Object.assign(s, restored, { alphaClickTimes: s.alphaClickTimes }));
+      return act(s => {
+        visibleFrom = document.hidden ? null : Date.now();
+        Object.assign(s, restored, { alphaClickTimes: s.alphaClickTimes });
+      });
     }
   };
 }
