@@ -222,8 +222,9 @@ const AlchemyEconomy = {
   },
   autoGammaActive(m) {
     if (!m.deltaUpgrades.includes("alpha6")) return false;
-    if (m.inRealm) return true;
-    return !m.inBetaRealm && this.emTier(m, "alpha6") >= 3;
+    const tier = this.emTier(m, "alpha6");
+    // Only the enchant tier grants auto-buying; base Em-2-6 keeps its old effect.
+    return m.inRealm ? tier >= 1 : (!m.inBetaRealm && tier >= 3);
   },
   spentDelta(market) {
     let spent = 0;
