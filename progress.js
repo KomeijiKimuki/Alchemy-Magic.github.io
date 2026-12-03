@@ -68,9 +68,11 @@ function createProgressStore(render, showStatus, showOffline) {
       : data.version === 29 && Array.isArray(deltaUpgrades) && deltaUpgrades.includes("outside3");
     late.betaGrantOverflow = data.version >= 31 ? m?.betaGrantOverflow : 0;
     late.alchemyAlphaRestored = data.version >= 32 ? m?.alchemyAlphaRestored : 0;
-    late.enchants = data.version >= 33 ? m.enchants : {};
-    late.betaStartLevel = data.version >= 33 ? m.betaStartLevel : 13;
-    late.betaPaidUnits = data.version >= 33 ? m.betaPaidUnits : 0;
+    // Older version-33 saves predate enchant/purchase fields: default them
+    // instead of rejecting the save, so a content update never wipes progress.
+    late.enchants = data.version >= 33 && m.enchants && typeof m.enchants === "object" ? m.enchants : {};
+    late.betaStartLevel = data.version >= 33 && isInteger(m.betaStartLevel) ? m.betaStartLevel : 13;
+    late.betaPaidUnits = data.version >= 33 && isInteger(m.betaPaidUnits) ? m.betaPaidUnits : 0;
     if (!late.enchants || typeof late.enchants !== "object" || Array.isArray(late.enchants) ||
         Object.entries(late.enchants).some(([id,n]) => !/^En-[123]-[1-7]$/.test(id) || !isInteger(n) || n > 3 ||
           !late.alchemyBetaMax || (+id.at(-1)>1 && !late.enchants[id.slice(0,-1)+(+id.at(-1)-1)])) ||
