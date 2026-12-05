@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'self' 'sha256-+S/Q7KQRn9N93+svODTBuwk72+NI7FnhMk+fnn9Jxh8='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'self' 'sha256-MqShf6fLdUiPYkp405VzIKO02MxZEtar7LedVZvxDSQ='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#18161c">
   <meta name="description" content="点击炼金符印或按数字键 1，收集魔法因子α。">
@@ -101,14 +101,14 @@
     window.addEventListener("alchemy:ready", () => { ready = true; revealGame(); }, { once: true });
     window.addEventListener("alchemy:startup-error", failed, { once: true });
     theme.rel = "stylesheet";
-    theme.href = "./alchemy.css?asset=eb291a370c07";
+    theme.href = "./alchemy.css?asset=5b9ec15875c6";
     theme.onload = () => { styled = true; revealGame(); };
     theme.onerror = failed;
     document.head.append(theme);
   })();
 </script>
   <div class="backdrop" aria-hidden="true">
-    <img data-src="./starfield.png?asset=eb291a370c07" decoding="async" fetchpriority="low" alt="" draggable="false">
+    <img data-src="./starfield.png?asset=5b9ec15875c6" decoding="async" fetchpriority="low" alt="" draggable="false">
   </div>
 
   <div class="game" hidden>
@@ -375,7 +375,7 @@
             <p>进入秘境后，重置资源，保留 1 β。禁用 α 点击、AL23。<span id="beta-exchange-rule"></span><span id="beta-al11-rule">AL11 已禁用。</span><span id="beta-alpha-max-rule">炼金因子 α<sub>max</sub> 的效果已禁用。</span>解锁魔法因子 δ。</p>
             <p>所有资源持有数量具有硬上限。资源达到上限后可保留资源并注能 δ，可在魔法炼金区域进入 δ 升级页。</p>
             <p>退出秘境时，根据本轮最高 γ 和当前 γ，分别结算炼金因子 β<sub>max</sub> 和炼金因子 β。</p>
-            <p id="beta-realm-hint"></p><p id="beta-receipt" role="status"></p>
+            <p id="beta-gamma-growth" hidden>持有的炼金因子 β 越多，本轮首个 γ 越贵。从第 2 个 γ 起，提高炼金因子 αmax 可缓和价格涨幅。超出 βmax 越多，本轮新 γ 越贵。首次挑战 13γ 时，完善 β 附魔树可减轻涨价。</p><p id="beta-realm-hint"></p><p id="beta-receipt" role="status"></p>
           </div>
         </section>
         </div>
@@ -391,7 +391,7 @@
         <dl class="play-times resource-peaks" aria-labelledby="resource-peaks-heading"><div><dt>α</dt><dd id="peak-outside-alpha">0</dd></div>
           <div><dt>β</dt><dd id="peak-outside-beta">0</dd></div>
           <div><dt>γ</dt><dd id="peak-outside-gamma">0</dd></div>
-          <div><dt>炼金因子 α</dt><dd id="peak-alchemy-alpha">0</dd></div></dl>
+          <div><dt>炼金因子 α</dt><dd id="peak-alchemy-alpha">0</dd><dt id="peak-alchemy-beta-label" hidden>炼金因子 β</dt><dd id="peak-alchemy-beta" hidden>0</dd></div></dl>
         <div class="achievement-stage">
           <div class="shelf-caption"><span>已完成</span><strong id="achievement-count">0 / 13</strong></div>
           <div class="achievement-scroll"><ol class="achievement-grid" id="achievement-grid" aria-label="13 项成就"></ol></div>
@@ -457,9 +457,9 @@
       <dd class="resource-total">0</dd>
     </div>
   </template>
-  <script defer src="./economy.js?asset=eb291a370c07"></script>
-  <script defer src="./progress.js?asset=eb291a370c07"></script>
-  <script defer src="./realm-ui.js?asset=eb291a370c07"></script>
-  <script defer src="./alchemy.js?asset=eb291a370c07"></script>
+  <script defer src="./economy.js?asset=5b9ec15875c6"></script>
+  <script defer src="./progress.js?asset=5b9ec15875c6"></script>
+  <script defer src="./realm-ui.js?asset=5b9ec15875c6"></script>
+  <script defer src="./alchemy.js?asset=5b9ec15875c6"></script>
 </body>
 </html>

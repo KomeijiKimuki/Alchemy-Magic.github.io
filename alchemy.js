@@ -107,7 +107,40 @@ let feedback, noticeTimer, hideTimer;
 let activeView = "magic", returnArea = "magic";
 let lastPeakPaint = -Infinity, lastOutsideGamma = 0;
 let market = AlchemyEconomy.empty(), baseBetaPrice, cachedBundle, lastAffordable, painted = false;
-let lastBetaPriceAt = 0, cachedBetaPrice = 0n, lastBetaRateAt = 0;
+// Short per-tier text for the extra Em purchases unlocked by the enchant tree.
+const ENCHANT_DESC = {
+  outside: ["AL16 作用于所有区域", "AL26 作用于所有区域", "AL36 作用于所有区域"],
+  outside2: ["β 价格平滑增强", "β 价格平滑进一步增强", "β 涨幅按总注能次数削弱"],
+  outsideBetaIncome: ["β 记录阈值降为 80 万", "降为 55 万", "降为 30 万"],
+  outside3: ["γ 价格软上限增强", "进一步增强", "达到最强"],
+  outside4: ["αmax 加成增强", "进一步增强", "达到最强"],
+  outside6: ["强化 AL23 的效果和等级上限", "进一步强化", "再次强化"],
+  outside7: ["AL13 折扣增强", "进一步增强", "达到最强"],
+  alpha: ["α 秘境 γ 减免增强", "进一步增强", "达到最强"],
+  alpha2: ["α 收益再 ×3", "再 ×4", "再 ×5"],
+  alpha3: ["α 秘境 αmax 增强", "进一步增强", "达到最强"],
+  alpha4: ["β 价格不再随 α 增长", "α 秘境不再衰减", "改为负衰减"],
+  alpha5: ["AL11/12 秘境效果增强", "进一步增强", "达到最强"],
+  alpha6: ["α 秘境自动购买 γ", "进入 α 秘境保留最高 γ", "该效果作用于秘境外"],
+  alpha7: ["按历史最高 α 的 1.5 倍", "按 2 倍", "按 3 倍"],
+  beta: ["升级给予 β ×2", "改为 ×3", "给予的 β 吃 γ 批量加成"],
+  betaAutoAlpha: ["AL11 按 5% 结算", "按 10% 结算", "按 20% 结算"],
+  beta2: ["β 秘境 αmax 增强", "进一步增强", "达到最强"],
+  beta3: ["升级给予 β ×2", "改为 ×3", "按总持有 δ ×3"],
+  betaChargeGrant: ["注能给予 β ×1.5", "改为 ×2", "改为 ×3"],
+  beta6: ["β 起价降低", "进一步降低", "β 价格软上限延后"],
+  beta7: ["β 秘境 AL12 基数提高", "少许提高", "提高"],
+};
+function syncEnchantDescription(button, id, level, enchantLevel) {
+  const desc = button.querySelector("span:not(.upgrade-status):not(.enchant-dots)");
+  if (!desc) return;
+  if (button.dataset.baseDesc === undefined) button.dataset.baseDesc = desc.textContent;
+  const active = Math.min(3, Math.max(0, level - 1), enchantLevel);
+  const tiers = ENCHANT_DESC[id] || [];
+  const suffix = active ? "｜附魔：" + tiers.slice(0, active).map((text, index) => (index + 1) + "." + text).join("；") : "";
+  const next = button.dataset.baseDesc + suffix;
+  if (desc.textContent !== next) desc.textContent = next;
+}
 const realmUI = createRealmUI();
 const tiles = achievements.map((achievement, index) => {
   const item = document.createElement("li");
@@ -280,7 +313,9 @@ function renderAlchemy(nanos) {
   if (expansionSource.textContent !== source) expansionSource.textContent = source;
   const discountEffect = byId("alpha-discount-effect");
   const extraDiscount = AlchemyEconomy.discountPower(market);
-  const discountText = "AL11 和 AL12 的价格每级 " + (extraDiscount ? (market.alphaDiscountLevelUnlock ? "×1e-"+(extraDiscount+1) : "×8e-"+(extraDiscount+1)) : market.alphaDiscountLevelUnlock ? "×0.1" : "×0.8");
+  const discountBase = market.alphaDiscountLevelUnlock ? 0.1 : 0.8;
+  const discountFactor = extraDiscount ? (discountBase * 10 ** -extraDiscount).toExponential(2).replace(/\.?0+e/, "e") : discountBase;
+  const discountText = "AL11 和 AL12 的价格每级 ×" + discountFactor;
   if (discountEffect.textContent !== discountText) discountEffect.textContent = discountText;
   const al23 = byId("upgrade-betaPriceReduction");
   const enhanced = AlchemyEconomy.extendedBeta(market);
@@ -341,7 +376,7 @@ function renderAlchemy(nanos) {
     if (statusLine.textContent !== statusText) statusLine.textContent = statusText;
   }
   const multiplier = AlchemyEconomy.gammaClickMultiplier(market.gammaAlphaBoost ? market.gamma : 0);
-  const multiplierText = multiplierFormat.format(market.inBetaRealm ? 1.017 : Number(multiplier.numerator) / Number(multiplier.denominator) * Number(AlchemyEconomy.foundation(market)) / 1000);
+  const multiplierText = multiplierFormat.format(market.inBetaRealm ? AlchemyEconomy.betaRealmClickBase(market) / 1000 : Number(multiplier.numerator) / Number(multiplier.denominator) * Number(AlchemyEconomy.foundation(market)) / 1000);
   const alphaEffect = byId("alpha-click-boost-effect");
   const alphaEffectText = "提高 β 提供的 α 点击增益。" + (market.inRealm ? "" : "每级 ×" + multiplierText + "。");
   if (alphaEffect.textContent !== alphaEffectText) alphaEffect.textContent = alphaEffectText;
@@ -361,6 +396,7 @@ function playDuration(ms) {
   return (days ? days + " 天 " : "") + [Math.floor(seconds / 3600) % 24, Math.floor(seconds / 60) % 60, seconds % 60]
     .map(v => String(v).padStart(2, "0")).join(":");
 }
+let lastDeltaCards = "";
 function renderDelta(m, nanos) {
   byId("delta-charge").hidden = !m.inBetaRealm;
   if (m.inBetaRealm) for (const button of document.querySelectorAll("[data-charge]")) {
@@ -371,6 +407,14 @@ function renderDelta(m, nanos) {
     renderResourceTotal(button.lastElementChild, factorCount(held) + " / " + factorCount(cap) + " · +" + AlchemyEconomy.chargeRewards[kind] + " δ");
   }
   if (!m.deltaSeen) return;
+  const cardState = [m.delta, m.charges.alpha, m.charges.beta, m.charges.gamma,
+    m.deltaUpgrades.join(","), JSON.stringify(m.enchants)].join("/");
+  if (lastDeltaCards === cardState) {
+    if (!byId("delta-panel").hidden) alignDeltaCards();
+    return;
+  }
+  lastDeltaCards = cardState;
+  deltaAlignKey = "";
   byId("delta-balance").textContent = factorCount(m.delta) + "（" + factorCount(AlchemyEconomy.totalDelta(m)) + "）";
   const omegaStats = byId("omega-stats");
   omegaStats.hidden = !m.deltaSeen;
@@ -407,8 +451,10 @@ function renderDelta(m, nanos) {
     const owned = level > 0 && cost === null;
     button.disabled = owned || cost === null || m.delta < cost;
     const extra = level > 0 && cost !== null;
+    const canEnchantMore = level > 0 && cost === null && enchantLevel < 3 && AlchemyEconomy.enchantForDelta(id);
     renderResourceTotal(button.querySelector(".upgrade-status"), (id.endsWith("Omega") ? level+" / 13 级 · " : "")
-      + (extra ? "再附魔 " + cost + " δ" : owned ? "已购买" : cost === null ? "价格待定" : cost + " δ"));
+      + (extra ? "再附魔 " + cost + " δ" : owned ? (canEnchantMore ? "已购满 · 升附魔可再买" : "已购买") : cost === null ? "价格待定" : cost + " δ"));
+    syncEnchantDescription(button, id, level, enchantLevel);
     button.title = level > 0 ? "已购买 " + level + " 次 · 附魔 " + Math.min(enchantLevel, level-1) + " / 3" : "";
   }
   alignDeltaCards();
@@ -446,7 +492,7 @@ function maybeAutoGamma(m) {
   if (!AlchemyEconomy.autoGammaActive(m)) return;
   const quote = AlchemyEconomy.quoteGamma(m);
   if (!quote || m.beta < quote.price) return;
-  store.purchase("gamma");
+  queueMicrotask(() => store.purchase("gamma"));
 }
 function renderAmount(value, clicked, quote, nanos, time) {
   if (time && activeView === "achievements") {
@@ -460,6 +506,8 @@ function renderAmount(value, clicked, quote, nanos, time) {
       renderResourceTotal(byId("peak-outside-beta"), factorCount(quote.peakOutsideBeta));
       renderResourceTotal(byId("peak-outside-gamma"), factorCount(quote.peakOutsideGamma));
       renderResourceTotal(byId("peak-alchemy-alpha"), factorCount(quote.peakAlchemyAlpha));
+      byId("peak-alchemy-beta-label").hidden = byId("peak-alchemy-beta").hidden = !quote.alchemyBetaMax;
+      renderResourceTotal(byId("peak-alchemy-beta"), factorCount(quote.peakAlchemyBeta ?? quote.alchemyBeta));
       lastPeakPaint = now;
       lastOutsideGamma = quote.peakOutsideGamma;
     }
@@ -469,7 +517,7 @@ function renderAmount(value, clicked, quote, nanos, time) {
     quote.gammaExpansion !== market.gammaExpansion || quote.alphaFoundation !== market.alphaFoundation || quote.inRealm !== market.inRealm || quote.realmOpensAt !== market.realmOpensAt ||
     quote.realmRunPeak !== market.realmRunPeak || quote.treeRoot !== market.treeRoot ||
     quote.treeUpgrades.length !== market.treeUpgrades.length || quote.treeUpgrades.some(id => !market.treeUpgrades.includes(id)) ||
-    quote.alchemyAlphaMax !== market.alchemyAlphaMax || quote.alchemyAlpha !== market.alchemyAlpha ||
+    quote.alchemyBeta !== market.alchemyBeta || quote.alchemyAlphaMax !== market.alchemyAlphaMax || quote.alchemyAlpha !== market.alchemyAlpha ||
     quote.peakAlchemyAlpha !== market.peakAlchemyAlpha || quote.alchemyBetaMax !== market.alchemyBetaMax ||
     quote.enchants !== market.enchants && JSON.stringify(quote.enchants) !== JSON.stringify(market.enchants) ||
     quote.alchemyAlphaSpent !== market.alchemyAlphaSpent || quote.a7Earned !== market.a7Earned ||
@@ -481,7 +529,7 @@ function renderAmount(value, clicked, quote, nanos, time) {
     quote.gammaBulkPurchase !== market.gammaBulkPurchase || quote.gammaKeepsResources !== market.gammaKeepsResources;
   const factorsChanged = realmChanged || quote.beta !== market.beta || quote.gamma !== market.gamma ||
     quote.betaPriceReduction !== market.betaPriceReduction;
-  const betaTermsChanged = factorsChanged || quote.gammaFreeBeta !== market.gammaFreeBeta ||
+  const betaTermsChanged = factorsChanged || quote.betaPaidUnits !== market.betaPaidUnits || quote.gammaFreeBeta !== market.gammaFreeBeta ||
     quote.freeBetaOrders !== market.freeBetaOrders || quote.freeBetaUnits !== market.freeBetaUnits ||
     quote.freeBetaOrderCredit !== market.freeBetaOrderCredit;
   const bundleChanged = betaTermsChanged || quote.betaCarry !== market.betaCarry ||
@@ -490,21 +538,15 @@ function renderAmount(value, clicked, quote, nanos, time) {
   const clickBoostChanged = quote.alphaClickBoost !== market.alphaClickBoost ||
     quote.gammaAlphaBoost !== market.gammaAlphaBoost;
   if (bundleChanged) {
-    cachedBundle = AlchemyEconomy.betaBundle(quote);
-    if (quote.inBetaRealm) cachedBundle.count = Math.min(cachedBundle.count,Number(AlchemyEconomy.resourceCap(quote,"beta"))-quote.beta);
+    cachedBundle = AlchemyEconomy.betaBundleForPurchase(quote) ?? { ...AlchemyEconomy.betaBundle(quote), count: 0 };
   }
   const bundle = cachedBundle;
   const betaYield = bundle.count;
   const bundleFits = betaYield > 0 && betaYield <= AlchemyEconomy.betaCapacity(quote) - quote.beta;
   const exchangeDisabled = (quote.inBetaRealm && !quote.deltaUpgrades.includes("beta6")) || AlchemyEconomy.continuousBeta(quote);
-  if (betaTermsChanged) baseBetaPrice = exchangeDisabled ? 0n : AlchemyEconomy.betaBasePurchasePrice(quote);
+  if (betaTermsChanged) baseBetaPrice = exchangeDisabled || !bundleFits ? 0n : AlchemyEconomy.betaBasePurchasePrice(quote);
   const priceNow = Date.now();
-  const priceInterval = quote.inBetaRealm ? 500 : 250;
-  if (baseBetaPrice === undefined || priceNow - lastBetaPriceAt >= priceInterval) {
-    lastBetaPriceAt = priceNow;
-    cachedBetaPrice = AlchemyEconomy.betaPurchasePrice(quote, nanos, baseBetaPrice, priceNow);
-  }
-  const betaPrice = cachedBetaPrice;
+  const betaPrice = AlchemyEconomy.betaPurchasePrice(quote, nanos, baseBetaPrice, priceNow);
   const affordable = !exchangeDisabled && bundleFits && nanos >= betaPrice;
   const changed = quote.inRealm || alpha !== value || quote.revision !== market.revision || quoteChanged || clickBoostChanged || stickyChanged ||
     quote.betaAutoEnabled !== market.betaAutoEnabled ||
@@ -549,7 +591,7 @@ function renderAmount(value, clicked, quote, nanos, time) {
   byId("reset-gamma-run").hidden = AlchemyEconomy.highestGamma(market) === 0;
   if (quoteChanged) {
     const cost = betaPrice === 0n ? "本次免费" : "购买消耗 " + alphaUnits(betaPrice) + " α";
-    byId("beta-cost").textContent = market.inBetaRealm && exchangeDisabled ? "秘境内禁用 α 兑换 β" : AlchemyEconomy.continuousBeta(market) ? "随 α 产出持续凝聚 β" : cost + "，获得 " + numberFormat.format(betaYield) + " β";
+    byId("beta-cost").textContent = AlchemyEconomy.continuousBeta(market) ? "随 α 产出持续凝聚 β" : market.inBetaRealm && exchangeDisabled ? "秘境内禁用 α 兑换 β" : !bundleFits ? "已达到 β 持有上限" : cost + "，获得 " + numberFormat.format(betaYield) + " β";
     byId("buy-beta").setAttribute("aria-label", "购买 " + factorCount(betaYield) + " 个魔法因子β");
     byId("gamma-bundle").textContent = "每次购买平均获得 " + decimalFormat.format(bundle.average) + " β，余量累计";
     const gammaDiscount = market.gamma / (2 * (market.gamma + 1));
@@ -561,11 +603,7 @@ function renderAmount(value, clicked, quote, nanos, time) {
     const wholeYield = AlchemyEconomy.currentClickYield(market, nanos) / AlchemyEconomy.scale;
     byId("click-yield").textContent = "每次点击至少获得 " + factorCount(wholeYield) + " α，余量累计";
   }
-  const rateNow = Date.now();
-  if (rateNow - lastBetaRateAt >= 1000) {
-    lastBetaRateAt = rateNow;
-    byId("beta-rate").textContent = "当前产量 " + alphaUnits(AlchemyEconomy.betaProduction(market, 1000n, undefined, rateNow, nanos)) + " α / 秒";
-  }
+  byId("beta-rate").textContent = "当前产量 " + alphaUnits(AlchemyEconomy.betaProduction(market, 1000n, undefined, Date.now(), nanos)) + " α / 秒";
   if (gammaQuoteChanged) {
     const quote = AlchemyEconomy.quoteGamma(market, Date.now());
     const gammaButton = byId("buy-gamma");
@@ -743,7 +781,7 @@ saveFile.addEventListener("change", async () => {
   if (!file) return;
   let failure = "无法读取这个文件。请先将存档保存到当前设备，再从文件列表里选择。";
   try {
-    if (file.size > 524288) {
+    if (file.size > 4 * 1024 * 1024) {
       window.alert("文件过大，请选择单独的 .json 存档文件。");
       return;
     }

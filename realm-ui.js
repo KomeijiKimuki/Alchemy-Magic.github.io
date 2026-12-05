@@ -133,17 +133,17 @@ function createRealmUI() {
   const enchantButtons = [];
   const enchantSegments = [];
   const ENCHANT_INFO = {
-    "En-1-1": ["Em-1-6 的效果作用于所有区域。", "Em-2-6 的效果作用于所有区域。", "Em-3-6 的效果作用于所有区域。"],
+    "En-1-1": ["AL16 的效果作用于所有区域。", "AL26 的效果作用于所有区域。", "AL36 的效果作用于所有区域。"],
     "En-1-2": ["Em-1-2 效果增强。", "Em-1-2 效果进一步增强。", "β 价格涨幅按总注能次数削弱。"],
     "En-1-3": ["Em-1-3 倍率阈值降为 80 万 β。", "再降为 55 万 β。", "降为 30 万 β。"],
     "En-1-4": ["Em-1-4 的 γ 价格软上限增强。", "进一步增强。", "达到最强。"],
     "En-1-5": ["Em-1-5 的 αmax 增益增强。", "进一步增强。", "达到最强。"],
-    "En-1-6": ["Em-1-6 的 AL23 上限提升。", "进一步增强。", "达到最强。"],
+    "En-1-6": ["强化 AL23 的效果和等级上限。", "进一步增强。", "达到最强。"],
     "En-1-7": ["Em-1-7 的折扣增强。", "进一步增强。", "达到最强。"],
     "En-2-1": ["Em-2-1 的 γ 价格折扣增强。", "进一步增强。", "达到最强，α 秘境可轻易获得大量 γ。"],
-    "En-2-2": ["炼金因子 α 收益改为 ×3。", "改为 ×4。", "改为 ×5。"],
+    "En-2-2": ["炼金因子 α 收益再 ×3。", "再 ×4。", "再 ×5。"],
     "En-2-3": ["Em-2-3 的 αmax 增益增强。", "进一步增强。", "达到最强。"],
-    "En-2-4": ["β 价格不再随炼金 α 数量增长。", "α 秘境内资源不再衰减。", "改为负衰减，收益随时间缓慢递增。"],
+    "En-2-4": ["β 价格不再随持有的魔法因子 α 数量增长。", "α 秘境内资源不再衰减。", "根据本区已购升级数，收益随挂机时间缓慢递增。"],
     "En-2-5": ["AL11、AL12 在 α 秘境中的效果增强。", "进一步增强。", "达到最强。"],
     "En-2-6": ["α 秘境自动购买 γ。", "进入 α 秘境时保留曾达到的最高 γ。", "该效果作用于秘境外。"],
     "En-2-7": ["按历史最高炼金 α 的 1.5 倍生效。", "按 2 倍生效。", "按 3 倍生效。"],
@@ -165,7 +165,8 @@ function createRealmUI() {
     lines.push(`<strong>${id}</strong> <span>${level} / 3 级</span>`);
     if (level < 3) lines.push(`下一级效果：${info[level] || "待定"}`);
     else lines.push(`已满级：${info[2] || ""}`);
-    if (level > 0) lines.push(`当前效果：${info.slice(0, level).join(" / ")}`);
+    if (level > 0) lines.push(`已解锁附魔：${info.slice(0, level).join(" / ")}`);
+    lines.push("额外购买对应 Em 后生效 · 已激活 " + economy.emTier(m, economy.enchantNodes[id]) + " / 3 级");
     lines.push(price === null ? "已满级" : `价格：${price} 炼金因子 β`);
     if (level < 3 && +id.split("-")[2] > 1 && Number(m.enchants?.["En-"+id.split("-")[1]+"-"+(+id.split("-")[2]-1)] || 0) < 3) {
       lines.push(`需先把上一项买到 3 级。`);
@@ -177,7 +178,12 @@ function createRealmUI() {
   let enchantBuilt = false;
   function ensureEnchantChart() { if (!enchantBuilt) { enchantBuilt = true; buildEnchantChart(); } }
   function selectEnchant(active) {
-    if (active) ensureEnchantChart();
+    if (active) {
+      ensureEnchantChart();
+      // The chart is built lazily; refresh its node rings immediately so a
+      // reload does not leave purchased nodes showing unlit rings.
+      try { if (market) renderEnchants(market); } catch { /* first paint */ }
+    }
     enchantTree.hidden = !active;
     viewport.hidden = active;
     enchantTab.setAttribute("aria-pressed", String(active));
@@ -271,9 +277,9 @@ function createRealmUI() {
         ring.setAttribute("class","en-ring"); ring.setAttribute("cx",x); ring.setAttribute("cy",y); ring.setAttribute("r","0");
         const coreStar = document.createElementNS(svgNS,"circle");
         coreStar.setAttribute("class","en-core"); coreStar.setAttribute("cx",x); coreStar.setAttribute("cy",y); coreStar.setAttribute("r","13");
-        const levelRings = [15, 11, 7].map(radius => {
+        const levelRings = [12.5, 7.5, 5].map(radius => {
           const nodeRing = document.createElementNS(svgNS,"circle");
-          nodeRing.setAttribute("class","en-level-ring");
+          nodeRing.setAttribute("class",radius===5 ? "en-level-ring en-center" : "en-level-ring");
           nodeRing.setAttribute("cx",x); nodeRing.setAttribute("cy",y); nodeRing.setAttribute("r",radius);
           return nodeRing;
         });
@@ -293,8 +299,8 @@ function createRealmUI() {
         button.onclick=()=>store.realmAction("enchant",id);
         button.addEventListener("pointerenter", ()=>describeEnchant(id, market));
         button.addEventListener("focus", ()=>describeEnchant(id, market));
-        button.addEventListener("pointerleave", ()=>{ if (enchantHover===id) byId("enchant-detail").hidden = true; });
-        button.addEventListener("blur", ()=>{ if (enchantHover===id) byId("enchant-detail").hidden = true; });
+        button.addEventListener("pointerleave", ()=>{ if (enchantHover===id) { enchantHover = null; byId("enchant-detail").hidden = true; } });
+        button.addEventListener("blur", ()=>{ if (enchantHover===id) { enchantHover = null; byId("enchant-detail").hidden = true; } });
         box.append(button);
         chart.append(group,box);
         enchantButtons.push({button,id,previous:step===1 ? null : "En-"+region+"-"+(step-1),group,coreStar,ring,levelRings});
@@ -314,7 +320,7 @@ function createRealmUI() {
     chart.append(halo,coreRing,betaMark);
   }
   function renderEnchants(m) {
-    enchantTab.hidden = !economy.enchantEnabled || !m.alchemyBetaMax;
+    enchantTab.hidden = !m.alchemyBetaMax;
     if (enchantTab.hidden && !enchantTree.hidden) selectEnchant(false);
     if (enchantTab.hidden) return;
     for(const {button,id,previous,group,coreStar,ring,levelRings} of enchantButtons) {
@@ -323,7 +329,7 @@ function createRealmUI() {
       const state = locked ? "locked" : level>0 ? "owned" : "open";
       const price = economy.enchantPrice(m, id);
       group.dataset.state=state;
-      coreStar.setAttribute("r", level>0 ? "3" : state==="open" ? "13" : "9");
+      coreStar.setAttribute("r", level>0 ? "0" : state==="open" ? "13" : "9");
       ring.setAttribute("r", state==="open" ? "24" : "0");
       levelRings.forEach((nodeRing, index) => { nodeRing.dataset.lit = String(index < level); });
       button.dataset.state=state;
@@ -332,8 +338,9 @@ function createRealmUI() {
       button.title=locked ? "需先把 "+previous+" 买到 3 级" : id+" · "+level+" / 3 级" + (price===null ? " · 已满级" : " · "+price+" 炼金因子 β");
     }
     for (const {line,region,index} of enchantSegments) {
-      line.dataset.lit = String(Boolean(m.enchants?.["En-"+region+"-"+(index+1)]));
+      line.dataset.lit = String(m.enchants?.["En-"+region+"-"+(index+1)] === 3);
     }
+    if (enchantHover) describeEnchant(enchantHover, m);
   }
 
   function describeNode(node) {
@@ -470,8 +477,9 @@ function createRealmUI() {
     byId("beta-realm-hint").textContent = m.inBetaRealm ? "退出秘境 · 当前 " + m.gamma + " γ · 本轮最高 " + m.realmRunPeak + " γ" :
       m.inRealm ? "先退出炼金秘境 α" : "点击进入秘境";
     byId("beta-alpha-max-rule").lastChild.textContent = m.deltaUpgrades.includes("beta2") ? " 的效果已解禁。" : " 的效果已禁用。";
+    byId("beta-gamma-growth").hidden = !m.a7Earned;
     renderEnchants(m);
-    byId("beta-exchange-rule").textContent = (m.deltaUpgrades.includes("beta6") ? "可购买 β。" : "禁用 α 兑换 β。") + (m.deltaUpgrades.includes("beta7") ? "AL12 弱化生效。" : "禁用 AL12。");
+    byId("beta-exchange-rule").textContent = (economy.continuousBeta({...m, inBetaRealm:true, inRealm:false}) ? "可通过 AL26 凝聚 β。" : m.deltaUpgrades.includes("beta6") ? "可购买 β。" : "禁用 α 兑换 β。") + (m.deltaUpgrades.includes("beta7") ? "AL12 弱化生效。" : "禁用 AL12。");
     byId("beta-al11-rule").textContent = m.deltaUpgrades.includes("betaAutoAlpha") ? "AL11 的自动 α 收益弱化生效。" : "AL11 已禁用。";
     byId("delta-tabs").hidden = !m.deltaSeen;
     if (!m.deltaSeen && deltaOpen) selectDelta(false);
@@ -514,8 +522,10 @@ function createRealmUI() {
     } else deltaRow.remove();
     byId("compact-delta").hidden = !m.deltaSeen;
     renderResourceTotal(compactTotals[3], factorCount(m.delta));
-    renderRecord(realmBeta, m.alchemyBetaMax, m.alchemyBeta);
     renderRecord(realmAlpha, m.alchemyAlphaMax, m.alchemyAlpha);
+    renderRecord(realmBeta, m.alchemyBetaMax, m.alchemyBeta);
+    if (realmBeta.row.isConnected && realmAlpha.row.isConnected && realmAlpha.row.nextElementSibling !== realmBeta.row)
+      realmAlpha.row.after(realmBeta.row);
   }
   return { render, renderFactors, recenter };
 }
