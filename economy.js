@@ -1058,6 +1058,14 @@ const AlchemyEconomy = {
     market.freeBetaUnits += granted;
     if (market.beta >= this.a4BetaGoal) market.a4Earned = true;
   },
+  betaPriceAbove(market, alphaLimit) {
+    if (!market.inRealm || this.freeBetaRemaining(market) || alphaLimit < 0n) return false;
+    // Late alpha-realm orders include 1.12 per beta beyond the eleventh gate.
+    // Eight such steps more than double the quote. Compare this lower bound
+    // by its bit length, without constructing a possibly enormous integer.
+    const stretch = market.beta - Number(this.gammaPrice(11));
+    return stretch >= 8 && stretch >= 8 * alphaLimit.toString(2).length;
+  },
   betaBasePurchasePrice(market, now = market.at) {
     if (market.inBetaRealm) {
       const paid = BigInt(market.betaPaidUnits || 0);
@@ -1182,6 +1190,7 @@ const AlchemyEconomy = {
     if (this.continuousBeta(market) || (market.inBetaRealm && !market.deltaUpgrades.includes("beta6"))) return null;
     const next = this.settlePurchase(market, now, manual);
     const balance = manual + BigInt(next.earned) - BigInt(market.spent);
+    if (this.betaPriceAbove(next, balance)) return null;
     if (!quote || market.inRealm || market.inBetaRealm) quote = this.quoteBeta(market, balance, now);
     if (!quote || balance < quote.price) return null;
     next.spent = String(BigInt(market.spent) + quote.price);
@@ -1236,20 +1245,29 @@ const AlchemyEconomy = {
       const batch = this.currentBetaYield(next);
       const cooldown = next.betaAutomation ?
         Math.max(0, this.betaAutoReadyAt({ ...next, at: 0, betaAutoAt: 0 })) : 0;
-      const unitCost = () => {
+      const boost = 12 + this.emTier(next, "outside6");
+      const effectiveBatch = this.extendedBeta(next) ?
+        batch * BigInt(156 + next.betaPriceReduction * boost) / 156n : batch;
+      const unitCost = workLimit => {
+        if (workLimit !== undefined && this.betaPriceAbove(next, workLimit * effectiveBatch / this.scale)) {
+          return workLimit + 1n;
+        }
         const quote = this.betaPurchasePrice(next, this.balance(manual,next,next.at));
         const throughput = rate * BigInt(cooldown) / 1000n;
         const orderCost = quote > throughput ? quote : throughput;
-        const boost = 12 + this.emTier(next, "outside6");
-        const effectiveBatch = this.extendedBeta(next) ?
-          batch * BigInt(156 + next.betaPriceReduction * boost) / 156n : batch;
         return (orderCost * this.scale + effectiveBatch - 1n) / effectiveBatch || 1n;
       };
       if (this.continuousBeta(next) && next.beta < capacity) {
-        waitFor(!next.inBetaRealm && this.freeBetaRemaining(next) ? 0n : unitCost() - work);
+        if (!next.inBetaRealm && this.freeBetaRemaining(next)) waitFor(0n);
+        else {
+          const maxWork = next.inRealm ? work + this.balance(manual, next, from + step) - funds : undefined;
+          const cost = unitCost(maxWork);
+          if (maxWork === undefined || cost <= maxWork) waitFor(cost - work);
+        }
       }
       if (!this.continuousBeta(next) && this.canAutoBuy(next)) {
-        const quote = this.quoteBeta(next, funds);
+        const maxFunds = next.inRealm ? this.balance(manual, next, from + step) : funds;
+        const quote = this.betaPriceAbove(next, maxFunds) ? null : this.quoteBeta(next, funds);
         if (quote) {
           const gap = quote.price - funds;
           if (gap <= 0n || rate > 0n) {
@@ -1277,7 +1295,7 @@ const AlchemyEconomy = {
           }
         }
         while (next.beta < capacity && work > 0n) {
-          const cost = unitCost();
+          const cost = unitCost(work);
           if (work < cost) break;
           // Requote at least once per old batch so AL23 and price growth still apply.
           const lots = Math.min(capacity - next.beta, Math.max(1, Number(batch / this.scale)), Number(work / cost));
@@ -1355,9 +1373,11 @@ const AlchemyEconomy = {
       let quote;
       if (this.canAutoBuy(market)) {
         const bundle = this.betaBundleForPurchase(market);
-        if (bundle) {
+        const latest = Math.min(instant, until);
+        const upperFunds = market.inRealm ? this.balance(manual, market, latest) : 0n;
+        if (bundle && !this.betaPriceAbove(market, upperFunds)) {
           const base = this.betaBasePurchasePrice(market);
-          const at = this.firstAffordable(Math.max(cursor, this.betaAutoReadyAt(market)), Math.min(instant, until), time => {
+          const at = this.firstAffordable(Math.max(cursor, this.betaAutoReadyAt(market)), latest, time => {
             const balance = this.balance(manual, market, time);
             return balance >= this.betaPurchasePrice(market, balance, base, time);
           });

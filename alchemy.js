@@ -281,6 +281,7 @@ byId("return-laboratory").addEventListener("click", () => {
 });
 
 const exponentialThreshold = 1_000_000_000n;
+const distantBetaQuote = 10n ** 4000n;
 
 function exponentialCount(digits) {
   const fraction = digits.slice(1, 3).replace(/0+$/, "");
@@ -486,6 +487,7 @@ function alignDeltaCards() {
 }
 let lastAutoGammaAt = 0;
 function maybeAutoGamma(m) {
+  if (recoveryMode) return;
   const now = Date.now();
   if (now - lastAutoGammaAt < 1000) return;
   lastAutoGammaAt = now;
@@ -544,10 +546,16 @@ function renderAmount(value, clicked, quote, nanos, time) {
   const betaYield = bundle.count;
   const bundleFits = betaYield > 0 && betaYield <= AlchemyEconomy.betaCapacity(quote) - quote.beta;
   const exchangeDisabled = (quote.inBetaRealm && !quote.deltaUpgrades.includes("beta6")) || AlchemyEconomy.continuousBeta(quote);
-  if (betaTermsChanged) baseBetaPrice = exchangeDisabled || !bundleFits ? 0n : AlchemyEconomy.betaBasePurchasePrice(quote);
   const priceNow = Date.now();
-  const betaPrice = AlchemyEconomy.betaPurchasePrice(quote, nanos, baseBetaPrice, priceNow);
-  const affordable = !exchangeDisabled && bundleFits && nanos >= betaPrice;
+  const displayBudget = nanos > distantBetaQuote ? nanos : distantBetaQuote;
+  if (exchangeDisabled || !bundleFits) baseBetaPrice = 0n;
+  else if (betaTermsChanged || baseBetaPrice === null) {
+    baseBetaPrice = AlchemyEconomy.betaPriceAbove(quote, displayBudget)
+      ? null : AlchemyEconomy.betaBasePurchasePrice(quote, priceNow);
+  }
+  const betaPrice = baseBetaPrice === null || exchangeDisabled || !bundleFits ? baseBetaPrice :
+    AlchemyEconomy.betaPurchasePrice(quote, nanos, baseBetaPrice, priceNow);
+  const affordable = !exchangeDisabled && bundleFits && betaPrice !== null && nanos >= betaPrice;
   const changed = quote.inRealm || alpha !== value || quote.revision !== market.revision || quoteChanged || clickBoostChanged || stickyChanged ||
     quote.betaAutoEnabled !== market.betaAutoEnabled ||
     quote.alphaAutomation !== market.alphaAutomation ||
@@ -590,7 +598,8 @@ function renderAmount(value, clicked, quote, nanos, time) {
   byId("gamma-action").hidden = completed < 2;
   byId("reset-gamma-run").hidden = AlchemyEconomy.highestGamma(market) === 0;
   if (quoteChanged) {
-    const cost = betaPrice === 0n ? "本次免费" : "购买消耗 " + alphaUnits(betaPrice) + " α";
+    const cost = betaPrice === null ? "所需 α 超过当前持有量" :
+      betaPrice === 0n ? "本次免费" : "购买消耗 " + alphaUnits(betaPrice) + " α";
     byId("beta-cost").textContent = AlchemyEconomy.continuousBeta(market) ? "随 α 产出持续凝聚 β" : market.inBetaRealm && exchangeDisabled ? "秘境内禁用 α 兑换 β" : !bundleFits ? "已达到 β 持有上限" : cost + "，获得 " + numberFormat.format(betaYield) + " β";
     byId("buy-beta").setAttribute("aria-label", "购买 " + factorCount(betaYield) + " 个魔法因子β");
     byId("gamma-bundle").textContent = "每次购买平均获得 " + decimalFormat.format(bundle.average) + " β，余量累计";
@@ -648,6 +657,8 @@ function showOfflineReport({ elapsed, alpha, beta, spent, flow, autoLevels }) {
 }
 
 const pagesLoading = byId("pages-loading");
+const recoveryMode = Boolean(pagesLoading && new URLSearchParams(location.search).get("recover") === "1");
+byId("recovery-notice").hidden = !recoveryMode;
 if (pagesLoading) window.dispatchEvent(new Event("alchemy:preparing"));
 updateTiles();
 const store = createProgressStore(renderAmount, (label, mode) => {
@@ -656,7 +667,7 @@ const store = createProgressStore(renderAmount, (label, mode) => {
   status.dataset.mode = mode;
   status.title = mode === "saved" ? "操作后立即保存，每分钟再次保存。换浏览器可以导入存档。" :
     "浏览器无法写入本机存储，请在离开前导出存档。";
-}, showOfflineReport);
+}, showOfflineReport, recoveryMode);
 
 byId("buy-gamma").addEventListener("click", () => store.purchase("gamma"));
 for (const kind of upgradeKinds) {

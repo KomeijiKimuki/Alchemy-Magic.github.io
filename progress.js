@@ -2,7 +2,7 @@
 
 class FutureSaveVersionError extends Error {}
 
-function createProgressStore(render, showStatus, showOffline) {
+function createProgressStore(render, showStatus, showOffline, recoveryMode = false) {
   const starterSave = document.getElementById("starter-save");
   const betaCutover = !starterSave && document.getElementById("pages-beta-cutover");
   const legacyKey = "alchemy-magic:offline-v2";
@@ -292,7 +292,7 @@ function createProgressStore(render, showStatus, showOffline) {
   function paint(clicked = false) {
     const balance = economy.balance(BigInt(state.manual), state.market, Date.now());
     render(balance / economy.scale, clicked, state.market, balance, elapsed(state.time, Date.now()));
-    showStatus(recoveryNote || (disk ? "本机自动存档" : "可导出存档"), disk ? "saved" : "local");
+    showStatus(recoveryNote || (recoveryMode ? "恢复模式 · 自动购买已暂停" : disk ? "本机自动存档" : "可导出存档"), disk ? "saved" : "local");
   }
 
   function persist() {
@@ -374,7 +374,7 @@ function createProgressStore(render, showStatus, showOffline) {
   const act = (change, clicked) => edit(s => {
     const now = Date.now();
     if (now < s.market.realmOpensAt) return false;
-    if (!economy.hasDeltaAutomation(s.market)) return change(s);
+    if (recoveryMode || !economy.hasDeltaAutomation(s.market)) return change(s);
     const manual = BigInt(s.manual);
     return runAutomation(economy.betaAutomationSteps(manual, s.market, s.market.at, now)).then(market => {
       s.market = market;
@@ -400,9 +400,9 @@ function createProgressStore(render, showStatus, showOffline) {
       const manual = BigInt(s.manual);
       const replayFrom = Math.max(previous.at, previous.realmOpensAt);
       const from = gapStart < until ? Math.max(replayFrom, gapStart) : replayFrom;
-      const beforeGap = from > replayFrom ?
+      const beforeGap = !recoveryMode && from > replayFrom ?
         await runAutomation(economy.betaAutomationSteps(manual, previous, replayFrom, from - 1)) : previous;
-      const afterPurchases = await runAutomation(economy.betaAutomationSteps(manual, beforeGap, from, until));
+      const afterPurchases = recoveryMode ? beforeGap : await runAutomation(economy.betaAutomationSteps(manual, beforeGap, from, until));
       const settled = economy.settleProduction(afterPurchases, until, manual);
       if (settled.earned === previous.earned && afterPurchases === previous) return;
       s.market = settled;
@@ -428,12 +428,13 @@ function createProgressStore(render, showStatus, showOffline) {
         return;
       }
       if (document.hidden || !economy.canAutoBuy(market) || now < market.realmOpensAt || now < economy.betaAutoReadyAt(market)) return;
+      const balance = economy.balance(BigInt(state.manual), market, now);
+      if (economy.betaPriceAbove(market, balance)) return;
       if (autoQuote?.market !== market) {
         const fits = economy.betaBundleForPurchase(market) !== null;
         autoQuote = { market, base: fits ? economy.betaBasePurchasePrice(market) : null };
       }
       if (autoQuote.base === null) return;
-      const balance = economy.balance(BigInt(state.manual), market, now);
       if (balance < economy.betaPurchasePrice(market, balance, autoQuote.base, now)) return;
       purchased = await edit(async s => {
         if (document.hidden) return false;
@@ -477,7 +478,7 @@ function createProgressStore(render, showStatus, showOffline) {
   });
   window.addEventListener("pageshow", event => { if (event.persisted) restoreOffline(); });
   setInterval(checkpoint, 60000);
-  setTimeout(autoBuyBeta, 100);
+  if (!recoveryMode) setTimeout(autoBuyBeta, 100);
   function refresh() {
     const stickyActive = state.market.stickyAlphaAt !== null;
     if (!document.hidden && (state.market.beta || state.market.alphaAutomation || stickyActive || !document.getElementById("achievement-view").hidden)) paint(stickyActive);
@@ -500,7 +501,7 @@ function createProgressStore(render, showStatus, showOffline) {
         }
         const earned = economy.currentClickYield(s.market, manual + BigInt(s.market.earned) - BigInt(s.market.spent));
         s.manual = String(manual + earned);
-        if (economy.continuousBeta(s.market)) s.market = economy.advanceDelta(BigInt(s.manual), s.market, now, earned);
+        if (!recoveryMode && economy.continuousBeta(s.market)) s.market = economy.advanceDelta(BigInt(s.manual), s.market, now, earned);
         s.alphaClickTimes = [...recent, now];
         return earned;
       }, true);
