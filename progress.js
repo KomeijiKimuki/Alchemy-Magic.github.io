@@ -4,7 +4,9 @@ class FutureSaveVersionError extends Error {}
 
 function createProgressStore(render, showStatus, showOffline) {
   const starterSave = document.getElementById("starter-save");
-  const key = starterSave ? "alchemy-magic:offline-v2:starter" : "alchemy-magic:offline-v2";
+  const betaCutover = !starterSave && document.getElementById("pages-beta-cutover");
+  const legacyKey = "alchemy-magic:offline-v2";
+  const key = starterSave ? legacyKey + ":starter" : betaCutover ? legacyKey + ":pages-beta" : legacyKey;
   const closeTimeKey = key + ":closed-at";
   const economy = AlchemyEconomy;
   const saveVersion = 33;
@@ -222,20 +224,41 @@ function createProgressStore(render, showStatus, showOffline) {
     return { version: saveVersion, manual: data.manual, market, savedAt, alphaClickTimes, time };
   }
 
+  function betaMilestoneSave(previous) {
+    const now = Date.now();
+    const template = JSON.parse(betaCutover.textContent);
+    const market = { ...template.market, at: now, realmOpensAt: now };
+    return decode(encode({
+      ...template, version: saveVersion, market, savedAt: now, alphaClickTimes: [],
+      time: { ...previous.time, through: now, visibleThrough: now },
+    }));
+  }
+
   function load() {
     try {
-      const raw = disk?.getItem(key);
-      if (raw) {
+      const current = disk?.getItem(key);
+      // Writing the new namespace is the one-time marker. Older open tabs
+      // can keep writing their original key without overwriting the migration.
+      const fromLegacy = Boolean(betaCutover && current == null);
+      const source = fromLegacy ? legacyKey : key;
+      const raw = fromLegacy ? disk?.getItem(source) : current;
+      if (raw != null) {
         try {
           const decoded = decode(raw);
           protectedPrimary = false;
           recoveryNote = "";
+          if (fromLegacy && decoded.market.alchemyBetaMax >= 1) {
+            const replacement = betaMilestoneSave(decoded);
+            lastVerified = encode(replacement);
+            recoveryNote = "旧网页版进度已调整至首次获得 1 βmax";
+            return replacement;
+          }
           lastVerified = raw;
           return decoded;
         } catch (error) {
           protectedPrimary = true;
           recoveryNote = "原存档已保护，请从设置导入有效存档";
-          const backup = disk.getItem(backupKey);
+          const backup = disk.getItem(source + ":verified");
           if (backup && backup !== raw) {
             const recovered = decode(backup);
             lastVerified = backup;
@@ -361,7 +384,8 @@ function createProgressStore(render, showStatus, showOffline) {
 
   function readCloseTime() {
     try {
-      const closedAt = Number(disk?.getItem(closeTimeKey));
+      const legacyClose = betaCutover && disk?.getItem(key) == null ? disk?.getItem(legacyKey + ":closed-at") : null;
+      const closedAt = Number(disk?.getItem(closeTimeKey) ?? legacyClose);
       return isInteger(closedAt) ? closedAt : 0;
     } catch { return 0; }
   }
