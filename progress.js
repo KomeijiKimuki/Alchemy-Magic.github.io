@@ -9,7 +9,9 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
   const key = starterSave ? legacyKey + ":starter" : betaCutover ? legacyKey + ":pages-beta" : legacyKey;
   const closeTimeKey = key + ":closed-at";
   const economy = AlchemyEconomy;
-  const saveVersion = 33;
+  const { alphaPrecision, compactAlphaDigits } = economy;
+  const saveVersion = 34;
+  const maxCountDigits = 1024 * 1024;
   const backupKey = key + ":verified";
   let visibleFrom = document.hidden ? null : Date.now();
   let recoveryNote = "";
@@ -23,7 +25,43 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
     for (let i = 0; i < bytes.length; i++) hash = Math.imul(hash ^ bytes.charCodeAt(i), 16777619);
     return (hash >>> 0).toString(16).padStart(8, "0");
   }
-  function encode(save) { return JSON.stringify({ ...save, integrity: fingerprint(save) }); }
+  function packAlpha(digits, minimum = compactAlphaDigits) {
+    return digits.length < minimum ? digits :
+      digits.slice(0, alphaPrecision) + "e" + (digits.length - alphaPrecision);
+  }
+  function packAlphaCarry(digits) {
+    const carry = digits.slice(alphaPrecision).replace(/^0+/, "") || "0";
+    return packAlpha(carry, alphaPrecision + 1);
+  }
+  function readAlpha(digits) {
+    const scaled = typeof digits === "string" && /^([1-9]\d{5})e([1-9]\d{0,6})$/.exec(digits);
+    if (!scaled) return digits;
+    const zeros = Number(scaled[2]);
+    if (zeros + scaled[1].length > maxCountDigits) throw new Error("存档资源位数超出范围");
+    return scaled[1] + "0".repeat(zeros);
+  }
+  function encode(save) {
+    // Work with the spendable balance before rounding. Separately rounding
+    // historical earned and spent would corrupt balances after large purchases.
+    const m = save.market;
+    let state = save;
+    const flowWork = packAlpha(m.flowWork ?? "0");
+    const peakOutsideAlpha = packAlpha(m.peakOutsideAlpha ?? "0");
+    const largeLedger = [save.manual, m.earned, m.spent].some(amount => amount.length >= compactAlphaDigits);
+    if (largeLedger || flowWork !== m.flowWork || peakOutsideAlpha !== m.peakOutsideAlpha) {
+      const market = {...m, flowWork, peakOutsideAlpha};
+      state = {...save, version:saveVersion, market};
+      if (m.flowWork && flowWork !== m.flowWork) market.flowWorkCarry = packAlphaCarry(m.flowWork);
+      if (largeLedger) {
+        const balance = String(BigInt(save.manual) + BigInt(m.earned) - BigInt(m.spent));
+        state.manual = "0";
+        market.spent = "0";
+        market.earned = packAlpha(balance);
+        if (market.earned !== balance) market.alphaCarry = packAlphaCarry(balance);
+      }
+    }
+    return JSON.stringify({ ...state, integrity: fingerprint(state) });
+  }
   function newTime(at) { return { total: 0, visible: 0, through: at, visibleThrough: at }; }
   function elapsed(time, now) {
     const end = Math.max(now, time.through);
@@ -34,7 +72,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
   const previousTreePrices = { "ss-4-1": 39, "ss-4-2": 15, "ss-4-3": 24 };
   const alphaClicksPerSecond = 25;
   const alphaClickIntervalMs = 1000;
-  const isCount = value => typeof value === "string" && value.length <= 1024 * 1024 && /^(0|[1-9]\d*)$/.test(value);
+  const isCount = value => typeof value === "string" && value.length <= maxCountDigits && /^(0|[1-9]\d*)$/.test(value);
   const isInteger = value => Number.isSafeInteger(value) && value >= 0;
   const isAlchemyCount = value => isInteger(Math.round(value * 100)) && economy.roundAlchemyAlpha(value) === value;
   const initial = () => ({ version: saveVersion, manual: "0", market: economy.empty(), savedAt: Date.now(), time: newTime(Date.now()), alphaClickTimes: [] });
@@ -48,6 +86,16 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
     if (data?.version >= 29) {
       const { integrity, ...payload } = data;
       if (fingerprint(payload) !== integrity) throw new Error("存档校验失败，数据可能已被修改");
+    }
+    if (data.version >= 34 && data.market) {
+      const saved = data.market;
+      for (const field of ["earned","spent","flowWork","peakOutsideAlpha"]) saved[field] = readAlpha(saved[field]);
+      for (const [field, carryField] of [["earned","alphaCarry"], ["flowWork","flowWorkCarry"]]) {
+        const carry = readAlpha(saved[carryField] ?? "0");
+        if (!isCount(carry) || !isCount(saved[field])) throw new Error("存档格式无效");
+        if (carry !== "0") saved[field] = String(BigInt(saved[field]) + BigInt(carry));
+        delete saved[carryField];
+      }
     }
     const m = data?.market;
     const savedAt = data?.version >= 7 ? data.savedAt : Date.now();

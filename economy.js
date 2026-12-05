@@ -87,7 +87,28 @@ const upgradePrices = new Map([
   ["gammaExpansion", m => 185n + 14n * BigInt(m.gammaExpansion) + 15n * BigInt(m.gammaExpansion) ** 2n / 4n],
 ]);
 
+const alphaPrecision = 6;
+const compactAlphaDigits = 46;
+const compactAlphaThreshold = 10n ** BigInt(compactAlphaDigits - 1);
+
+function decimalLog(value) {
+  const digits = value.toString();
+  const head = digits.slice(0, 15);
+  return Math.log10(Number(head)) + digits.length - head.length;
+}
+
+function amountFromLog(log, digits = alphaPrecision) {
+  if (log < 0) return 0n;
+  const shift = Math.floor(log) - (digits - 1);
+  const significant = BigInt(Math.round(10 ** (log - shift)));
+  return shift >= 0 ? significant * 10n ** BigInt(shift) : significant / 10n ** BigInt(-shift);
+}
+
 function fixedPower(base, exponent) {
+  // Keep the bounded exact path for early prices. Huge powers use a compact
+  // intermediate and expand only the final value for the bigint ledger.
+  const magnitude = Number(exponent) * Math.log1p(Number(base - pricePrecision) / Number(pricePrecision)) / Math.LN10;
+  if (magnitude >= 1000) return amountFromLog(36 + magnitude);
   let power = pricePrecision;
   while (exponent > 0n) {
     if (exponent % 2n === 1n) power = power * base / pricePrecision;
@@ -126,16 +147,14 @@ function integerRoot(value, degree) {
 function powerAlpha(units, exponent) {
   const scale = AlchemyEconomy.scale;
   if (units <= scale || exponent === 1) return units;
-  const digits = units.toString();
-  const head = digits.slice(0, 15);
-  const log = (Math.log10(Number(head)) + digits.length - head.length - 9) * exponent + 9;
-  const shift = Math.floor(log) - 14;
-  const significand = BigInt(Math.round(10 ** (log - shift)));
-  return shift >= 0 ? significand * 10n ** BigInt(shift) : significand / 10n ** BigInt(-shift);
+  const log = (decimalLog(units) - 9) * exponent + 9;
+  return amountFromLog(log, log >= compactAlphaDigits - 1 ? alphaPrecision : 15);
 }
 
 // Money and production use billionths of an alpha.
 const AlchemyEconomy = {
+  alphaPrecision,
+  compactAlphaDigits,
   deltaCosts: { outside: 1, outside2: 1, outside3: 2, outside4: 2, outsideBetaIncome: 1,
     alpha: 1, alpha2: 1, alpha3: 2, alpha4: 2, alpha5: 2, beta: 1, beta2: 2, beta3: 2, betaAutoAlpha: 1, betaChargeGrant: 2,
     outside6: 3, outside7: 3, alpha6: 3, alpha7: 3, beta6: 4, beta7: 4,
@@ -688,6 +707,7 @@ const AlchemyEconomy = {
     return { numerator: numerator * 390n + denominator * 71n * boostSteps, denominator: denominator * 390n };
   },
   clickYield(beta, boostLevel = 0, legacyBoost = false, gammaBoost = 0, foundation = 1000n) {
+    if (!beta) return this.scale;
     const n = BigInt(beta);
     const growthScale = 800n;
     const weight = n * (n + growthScale);
@@ -697,10 +717,17 @@ const AlchemyEconomy = {
       base.numerator *= foundation;
       base.denominator *= 1000n;
     }
+    const numerator = 320n * this.scale * weight;
+    const denominator = growthScale * growthScale + weight;
+    if (!legacyBoost) {
+      const logBonus = decimalLog(numerator) - decimalLog(denominator) + Number(level) *
+        Math.log1p(Number(base.numerator - base.denominator) / Number(base.denominator)) / Math.LN10;
+      if (logBonus >= compactAlphaDigits - 1) return this.scale + amountFromLog(logBonus);
+    }
     const multiplier = legacyBoost ? 10n + level : base.numerator ** level;
     const divisor = legacyBoost ? 10n : base.denominator ** level;
     // Apply the independent multiplier to the bonus from all currently held beta, then round.
-    return this.scale + 320n * this.scale * weight * multiplier / ((growthScale * growthScale + weight) * divisor);
+    return this.scale + numerator * multiplier / (denominator * divisor);
   },
   foundation(m) {
     return (this.outsideDelta(m) || this.emTier(m, "outside") >= 1) && m.alphaFoundation ? 1000n + BigInt(Math.floor(8 * Math.sqrt(this.activeAlphaLevel(m, "alphaUpgradeDiscount")))) : 1000n;
@@ -767,6 +794,17 @@ const AlchemyEconomy = {
     const k = stockScale * stockBoost * this.scale;
     const start = k + balance;
     const degree = BigInt(this.realmDecayDivisor(market));
+    if (start >= compactAlphaThreshold || raw >= compactAlphaThreshold) {
+      const d = Number(degree);
+      const slope = 1 + 1 / d;
+      const logStart = decimalLog(start);
+      const logStock = decimalLog(k);
+      const logRaw = decimalLog(raw);
+      const logRatio = (logRaw + Math.log10(slope) + logStock / d - slope * logStart) * Math.LN10;
+      if (logRatio < -30) return amountFromLog(logRaw + (logStock - logStart) / d);
+      const growth = (logRatio > 40 ? logRatio : Math.log1p(Math.exp(logRatio))) / slope;
+      return amountFromLog(logStart + (growth > 40 ? growth : Math.log(Math.expm1(growth))) / Math.LN10);
+    }
     if (degree === 1n) return floorSquareRoot(start * start + 2n * k * raw) - start;
     // Integrate (k / (k + balance))^(1/degree) and invert its primitive.
     const numerator = degree + 1n;
@@ -1173,6 +1211,12 @@ const AlchemyEconomy = {
     // This keeps a lower base from increasing the final quote at large balances.
     if (balance > 24n * base) return (5n * balance + 6n * base) / 54n;
     const denominator = balance + 12n * base;
+    if (balance >= compactAlphaThreshold) {
+      const logSurcharge = 3 * decimalLog(balance) - 2 * decimalLog(denominator) - Math.log10(8);
+      if (logSurcharge >= compactAlphaDigits - 1) return base + amountFromLog(logSurcharge);
+      // A tiny surcharge can be determined without cubing a late-game balance.
+      return base + amountFromLog(logSurcharge, 15);
+    }
     return base + balance ** 3n / (8n * denominator ** 2n);
   },
   betaBundleForPurchase(market) {
@@ -1310,7 +1354,7 @@ const AlchemyEconomy = {
       }
       if (!this.continuousBeta(next) && this.canAutoBuy(next)) {
         let bought;
-        while ((bought = this.purchaseAutoBeta(manual, next, at))) {
+        while ((bought = this.purchaseAutoBetaBatch(manual, next, at))) {
           next = bought;
           yield;
         }
@@ -1345,6 +1389,53 @@ const AlchemyEconomy = {
     const next = this.purchaseBeta(manual, market, now, quote, true);
     if (next) next.betaAutoAt = now;
     return next;
+  },
+  purchaseAutoBetaBatch(manual, market, now, firstQuote) {
+    if (!this.canAutoBuy(market) || now < this.betaAutoReadyAt(market)) return null;
+    if (this.effectiveAutoSpeed(market) < this.betaAutomationSpeedMax || this.autoGammaActive(market)) {
+      return this.purchaseAutoBeta(manual, market, now, firstQuote);
+    }
+    const next = this.settleProduction(market, now, manual);
+    let funds = manual + BigInt(next.earned) - BigInt(next.spent);
+    const startingFunds = funds;
+    let orders = 0;
+    const units = this.currentBetaYield(next);
+    const free = this.freeBetaRemaining(next);
+    if (free && !next.inBetaRealm) {
+      const carry = this.keepsLowerFactors(next) ?
+        BigInt(next.freeBetaOrders) * units % this.scale : BigInt(next.betaCarry);
+      const room = BigInt(Math.max(0, this.betaCapacity(next) - next.beta));
+      orders = Math.min(free, Number(((room + 1n) * this.scale - 1n - carry) / units));
+      if (orders > 0) {
+        const credited = carry + units * BigInt(orders);
+        const granted = Number(credited / this.scale);
+        next.beta += granted;
+        next.freeBetaOrders += orders;
+        next.freeBetaUnits += granted;
+        if (!this.keepsLowerFactors(next)) next.betaCarry = String(credited % this.scale);
+      }
+    }
+    // Requote paid orders against the changing stock, but account for the
+    // whole same-instant group once. Bound a group so the caller can yield.
+    let paid = 0;
+    while (paid < 96 && !this.betaPriceAbove(next, funds)) {
+      const quote = !orders && !next.inRealm && !next.inBetaRealm && firstQuote ?
+        firstQuote : this.quoteBeta(next, funds, now);
+      if (!quote || quote.price === 0n || funds < quote.price) break;
+      next.beta += quote.count;
+      if (next.inBetaRealm) next.betaPaidUnits += quote.count;
+      next.betaCarry = quote.carry;
+      funds -= quote.price;
+      orders++;
+      paid++;
+    }
+    if (orders === 0) return null;
+    next.spent = String(BigInt(next.spent) + startingFunds - funds);
+    next.revision += orders;
+    next.betaAutoAt = now;
+    next.peakGamma = this.highestGamma(next);
+    next.a4Earned ||= next.beta >= this.a4BetaGoal;
+    return this.recordHoldings(next);
   },
   replayBetaAutomation(manual, market, from, until) {
     return this.finishAutomation(this.betaAutomationSteps(manual, market, from, until));
@@ -1387,7 +1478,7 @@ const AlchemyEconomy = {
           }
         }
       }
-      const purchased = quote ? this.purchaseAutoBeta(manual, market, instant, quote)
+      const purchased = quote ? this.purchaseAutoBetaBatch(manual, market, instant, quote)
         : selected ? this.purchaseUpgrade(manual, market, instant, selected) : null;
       if (!purchased) break;
       market = purchased;
