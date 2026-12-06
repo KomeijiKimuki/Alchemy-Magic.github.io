@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'sha256-bUYBftPHZbFEokn+E5KvJjkk4gcI0fKVDgC9luzHCtk=' 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'sha256-T7uGtKSO4RepSdlf9iTkmexehncuId0Y8dWRcP3WZzs=' 'sha256-5tL9Xv/9LRkO7UwVJrDwmmya000dcWzu5Pv4PFqU2tQ=' 'sha256-c3ic3E2cv7f+VwZasa8lhKv3zAFE34drrixA3OWOaPU=' 'sha256-tzcKK8r/B4S0TIzWkMdUvyJauouMgmQ9cxFbTxz743s=' 'self' 'sha256-ipLeD7JSylMM3aZWGR45+Kw76GHc2HxbjeYezd9wHyU='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'sha256-TqiDw6tNGL7FI6TLk0XF7UhzCtOC91iqOkSzjxNZxNM=' 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'sha256-npE11kd1apSrpVLYXBBImcdleMN4BwH7trpRB+yZTaE=' 'sha256-RPS/GqExv8LTFt3x63GQagPgCyEKUN2YlGeyBvQz4hs=' 'sha256-c3ic3E2cv7f+VwZasa8lhKv3zAFE34drrixA3OWOaPU=' 'sha256-Bzb3y4w5upGwQMm+CH2N68Q+iU8j++pKm2jXNqcNXzs=' 'self' 'sha256-18O0pUgQxsDKw6rKTQ8Dv1btc9sgiGRY8D/D6v69kIQ='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#18161c">
   <meta name="description" content="点击炼金符印或按数字键 1，收集魔法因子α。">
@@ -512,6 +512,9 @@ kbd {
 .beta-action .action-label p + p { margin-top: .1rem; }
 #buy-beta, .auto-buy-button { flex: none; }
 #beta-action .action-label { overflow-wrap: anywhere; }
+#beta-controls { display: flex; align-items: center; gap: 0.55rem; }
+#clear-alchemy-beta { border-color: #a77980; color: #e7ab9e; }
+#clear-alchemy-beta:disabled { opacity: .53; cursor: default; }
 #buy-gamma, .gamma-reset-button { flex: none; }
 #gamma-action .action-label { min-width: 0; overflow-wrap: anywhere; }
 .gamma-reset-button {
@@ -717,6 +720,8 @@ kbd {
 @media (max-width: 680px) {
   .ledger-button { gap: 0.5rem; }
   .return-button { padding-inline: 0.5rem; }
+  #beta-action { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  #beta-controls { grid-column: 1 / -1; justify-self: start; }
   #gamma-action { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .gamma-reset-button { grid-column: 2; justify-self: start; }
   .save-indicator { margin-bottom: 0.9rem; }
@@ -1227,7 +1232,7 @@ kbd {
     window.addEventListener("alchemy:ready", () => { ready = true; revealGame(); }, { once: true });
     window.addEventListener("alchemy:startup-error", event => failed("进度初始化失败：" + (event.detail || "未知错误")), { once: true });
     theme.rel = "stylesheet";
-    theme.href = "./alchemy.css?asset=f942101c769c";
+    theme.href = "./alchemy.css?asset=37a6dc33ac2d";
     theme.onload = () => { styled = true; revealGame(); };
     theme.onerror = () => failed("样式加载失败：alchemy.css");
     if (document.getElementById("embedded-theme")) {
@@ -1236,7 +1241,7 @@ kbd {
   })();
 </script>
   <div class="backdrop" aria-hidden="true">
-    <img data-src="./starfield.png?asset=f942101c769c" decoding="async" fetchpriority="low" alt="" draggable="false">
+    <img data-src="./starfield.png?asset=37a6dc33ac2d" decoding="async" fetchpriority="low" alt="" draggable="false">
   </div>
 
   <div class="game" hidden>
@@ -1294,9 +1299,12 @@ kbd {
           <h2>魔法因子<span class="alpha-letter">β</span></h2>
           <p id="beta-cost"></p><p id="beta-rate"></p>
         </div>
-        <button id="auto-buy-beta" class="auto-buy-button" type="button" aria-pressed="false" hidden>
-          <span>自动购买 β</span><strong id="auto-buy-beta-state">关</strong>
-        </button>
+        <div id="beta-controls" hidden>
+          <button id="auto-buy-beta" class="auto-buy-button" type="button" aria-pressed="false" hidden>
+            <span>自动购买 β</span><strong id="auto-buy-beta-state">关</strong>
+          </button>
+          <button type="button" id="clear-alchemy-beta" class="return-button" hidden>清空炼金因子 β</button>
+        </div>
       </div>
       <div class="factor-action beta-action" id="gamma-action" hidden>
         <button type="button" id="buy-gamma" class="sigil-button gamma-button" aria-label="购买一个魔法因子γ">
@@ -1560,7 +1568,6 @@ kbd {
       <button type="button" id="toggle-realm-entry-prompt" aria-pressed="false" hidden>隐藏进入秘境提示<span aria-hidden="true"> · 关</span></button>
       <button type="button" id="export-save">导出存档</button>
       <button type="button" id="import-save">导入存档</button>
-      <button type="button" id="clear-alchemy-beta" hidden>清空炼金因子 β</button>
       <button type="button" id="reset-game" aria-haspopup="dialog">完全重置</button>
       <input type="file" id="save-file" accept=".json,application/json" hidden>
     </div>
@@ -1683,7 +1690,11 @@ const upgradePrices = new Map([
   ["gammaKeepsResources", 100n],
   ["alphaFoundation", (_, scale) => 10n ** 400n * scale],
   ["betaFlow", 819200n],
-  ["gammaExpansion", m => 185n + 14n * BigInt(m.gammaExpansion) + 15n * BigInt(m.gammaExpansion) ** 2n / 4n],
+  ["gammaExpansion", market => {
+    const level = BigInt(market.gammaExpansion);
+    const late = level > 9n ? level - 9n : 0n;
+    return 185n + 14n * level + 15n * level ** 2n / 4n + 60n * late ** 2n;
+  }],
 ]);
 
 const alphaPrecision = 6;
@@ -3842,6 +3853,8 @@ function createRealmUI() {
   const compactTotals = [...compact.querySelectorAll("b")];
   const portal = byId("realm-portal");
   const entryPromptToggle = byId("toggle-realm-entry-prompt");
+  const alphaEntryHint = byId("realm-action-hint");
+  const betaEntryHint = byId("beta-realm-hint");
   const shield = byId("unlock-shield");
   const viewport = byId("tree-viewport");
   const plane = byId("tree-plane");
@@ -3857,13 +3870,24 @@ function createRealmUI() {
     entryPromptToggle.setAttribute("aria-pressed", String(hideEntryPrompt));
     entryPromptToggle.lastElementChild.textContent = hideEntryPrompt ? " · 开" : " · 关";
   }
+  function renderEntryHints(m) {
+    alphaEntryHint.hidden = hideEntryPrompt && portal.dataset.state === "open";
+    betaEntryHint.hidden = hideEntryPrompt && !m.inRealm && !m.inBetaRealm;
+  }
   renderEntryPromptPreference();
   entryPromptToggle.addEventListener("click", () => {
     if (entryPromptToggle.hidden) return;
     hideEntryPrompt = !hideEntryPrompt;
     renderEntryPromptPreference();
+    renderEntryHints(market);
     try { localStorage.setItem(entryPromptKey, hideEntryPrompt ? "1" : "0"); }
     catch { /* The current preference is already applied. */ }
+  });
+  window.addEventListener("storage", event => {
+    if (event.key !== entryPromptKey && event.key !== null) return;
+    hideEntryPrompt = event.newValue === "1";
+    renderEntryPromptPreference();
+    renderEntryHints(market);
   });
   const confirmEntry = message => hideEntryPrompt || window.confirm(message);
   function factorRow(symbol, label) {
@@ -4308,7 +4332,7 @@ function createRealmUI() {
     portal.disabled = m.inBetaRealm;
     byId("beta-portal").disabled = m.inRealm;
     byId("beta-portal").dataset.state = m.inBetaRealm ? "active" : "open";
-    byId("beta-realm-hint").textContent = m.inBetaRealm ? "退出秘境 · 当前 " + m.gamma + " γ · 本轮最高 " + m.realmRunPeak + " γ" :
+    betaEntryHint.textContent = m.inBetaRealm ? "退出秘境 · 当前 " + m.gamma + " γ · 本轮最高 " + m.realmRunPeak + " γ" :
       m.inRealm ? "先退出炼金秘境 α" : "点击进入秘境";
     byId("beta-alpha-max-rule").lastChild.textContent = m.deltaUpgrades.includes("beta2") ? " 的效果已解禁。" : " 的效果已禁用。";
     byId("beta-gamma-growth").hidden = !m.a7Earned;
@@ -4324,7 +4348,8 @@ function createRealmUI() {
     portal.dataset.state = !open || pending ? "locked" : m.inRealm ? "active" : "open";
     const hint = !open ? (nanos >= AlchemyEconomy.realmUnlockCost ? "点击破除封印" : "封印中") :
       pending ? "封印正在破碎" : m.inRealm ? "退出秘境 · 当前 " + m.gamma + " γ · 本轮最高 " + m.realmRunPeak + " γ" : "点击进入秘境";
-    if (byId("realm-action-hint").textContent !== hint) byId("realm-action-hint").textContent = hint;
+    if (alphaEntryHint.textContent !== hint) alphaEntryHint.textContent = hint;
+    renderEntryHints(m);
     portal.setAttribute("aria-label", "炼金秘境 α，" + hint);
     portal.setAttribute("aria-disabled", String(pending || (!open && nanos < AlchemyEconomy.realmUnlockCost)));
     blockInput(pending ? m.realmOpensAt : 0);
@@ -4368,6 +4393,8 @@ function createRealmUI() {
 
 const byId = id => document.getElementById(id);
 const collectButton = byId("collect-alpha");
+const clearAlchemyBetaButton = byId("clear-alchemy-beta");
+let clearingAlchemyBeta = false;
 const stickyButton = byId("sticky-alpha");
 const stickySetting = byId("toggle-sticky-alpha");
 const stickyHint = byId("sticky-hint");
@@ -4767,6 +4794,9 @@ function renderAlchemy(nanos) {
     ? "删除 β 自动购买的频率限制。" : "每级使 β 自动购买速度 ×1.3。";
   if (autoSpeedEffect.textContent !== autoSpeedText) autoSpeedEffect.textContent = autoSpeedText;
   autoButton.hidden = !AlchemyEconomy.canUseBetaAutomation(market);
+  clearAlchemyBetaButton.hidden = !market.alchemyBetaMax;
+  clearAlchemyBetaButton.disabled = clearingAlchemyBeta || (!market.alchemyBeta && !market.inRealm && !market.inBetaRealm);
+  byId("beta-controls").hidden = autoButton.hidden && clearAlchemyBetaButton.hidden;
   autoButton.setAttribute("aria-pressed", String(Boolean(market.betaAutoEnabled)));
   byId("auto-buy-beta-state").textContent = market.betaAutoEnabled ? "开" : "关";
 }
@@ -4802,13 +4832,14 @@ function renderDelta(m, nanos) {
   if (m.deltaSeen) {
     byId("omega-total").textContent = factorCount(AlchemyEconomy.omegaLevels(m));
     const omegaOn = m.deltaUpgrades.includes("omegaOne");
-    const multiplier = Math.round(AlchemyEconomy.chargeMultiplier(m) * 100) / 100;
+    const multiplier = AlchemyEconomy.chargeMultiplier(m);
     byId("omega-row-1").hidden = !omegaOn;
     byId("omega-row-2").hidden = true;
     byId("omega-row-3").hidden = true;
     omegaStats.querySelector("dl").hidden = !omegaOn;
-    byId("omega-effect-1").textContent = omegaOn ? "注能基础倍率 ×" + multiplier +
-      "，下次 α 注能门槛约为上次的 " + decimalFormat.format(AlchemyEconomy.chargeMultiplier(m) * Math.max(1, m.charges.alpha - 8) ** 2) + " 倍" : "无";
+    byId("omega-effect-1").textContent = multiplier < 13
+      ? "注能基础倍率从 13 倍降至 " + decimalFormat.format(multiplier) + " 倍。"
+      : "注能基础倍率为 13 倍，获得 Ω 后可降低。";
   }
   byId("omega-domain").hidden = !m.charges.beta;
   const {alpha,beta,gamma} = m.charges;
@@ -5046,24 +5077,22 @@ byId("auto-buy-beta").addEventListener("click", () => store.toggleBetaAutomation
 byId("reset-gamma-run").addEventListener("click", () => store.resetGammaRun());
 
 const settingsDialog = byId("settings-dialog");
-const clearAlchemyBetaButton = byId("clear-alchemy-beta");
 
 byId("settings-open").addEventListener("click", () => {
   stopFactorHolds();
-  clearAlchemyBetaButton.hidden = !market.alchemyBetaMax;
-  clearAlchemyBetaButton.disabled = !market.alchemyBeta && !market.inRealm && !market.inBetaRealm;
   settingsDialog.showModal();
 });
 byId("settings-close").addEventListener("click", () => settingsDialog.close());
 clearAlchemyBetaButton.addEventListener("click", async () => {
   if (!window.confirm("清空当前持有的炼金因子 β？如果正在挑战秘境，将立即退出且不结算本轮奖励。")) return;
-  clearAlchemyBetaButton.disabled = true;
+  clearingAlchemyBeta = clearAlchemyBetaButton.disabled = true;
   try {
     if (await store.clearAlchemyBeta()) {
       byId("realm-receipt").hidden = true;
-      settingsDialog.close();
+      byId("beta-receipt").textContent = "";
     }
   } finally {
+    clearingAlchemyBeta = false;
     clearAlchemyBetaButton.disabled = !market.alchemyBeta && !market.inRealm && !market.inBetaRealm;
   }
 });

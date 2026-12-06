@@ -460,6 +460,9 @@ kbd {
 .beta-action .action-label p + p { margin-top: .1rem; }
 #buy-beta, .auto-buy-button { flex: none; }
 #beta-action .action-label { overflow-wrap: anywhere; }
+#beta-controls { display: flex; align-items: center; gap: 0.55rem; }
+#clear-alchemy-beta { border-color: #a77980; color: #e7ab9e; }
+#clear-alchemy-beta:disabled { opacity: .53; cursor: default; }
 #buy-gamma, .gamma-reset-button { flex: none; }
 #gamma-action .action-label { min-width: 0; overflow-wrap: anywhere; }
 .gamma-reset-button {
@@ -665,6 +668,8 @@ kbd {
 @media (max-width: 680px) {
   .ledger-button { gap: 0.5rem; }
   .return-button { padding-inline: 0.5rem; }
+  #beta-action { display: grid; grid-template-columns: auto minmax(0, 1fr); }
+  #beta-controls { grid-column: 1 / -1; justify-self: start; }
   #gamma-action { display: grid; grid-template-columns: auto minmax(0, 1fr); }
   .gamma-reset-button { grid-column: 2; justify-self: start; }
   .save-indicator { margin-bottom: 0.9rem; }

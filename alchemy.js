@@ -2,6 +2,8 @@
 
 const byId = id => document.getElementById(id);
 const collectButton = byId("collect-alpha");
+const clearAlchemyBetaButton = byId("clear-alchemy-beta");
+let clearingAlchemyBeta = false;
 const stickyButton = byId("sticky-alpha");
 const stickySetting = byId("toggle-sticky-alpha");
 const stickyHint = byId("sticky-hint");
@@ -401,6 +403,9 @@ function renderAlchemy(nanos) {
     ? "删除 β 自动购买的频率限制。" : "每级使 β 自动购买速度 ×1.3。";
   if (autoSpeedEffect.textContent !== autoSpeedText) autoSpeedEffect.textContent = autoSpeedText;
   autoButton.hidden = !AlchemyEconomy.canUseBetaAutomation(market);
+  clearAlchemyBetaButton.hidden = !market.alchemyBetaMax;
+  clearAlchemyBetaButton.disabled = clearingAlchemyBeta || (!market.alchemyBeta && !market.inRealm && !market.inBetaRealm);
+  byId("beta-controls").hidden = autoButton.hidden && clearAlchemyBetaButton.hidden;
   autoButton.setAttribute("aria-pressed", String(Boolean(market.betaAutoEnabled)));
   byId("auto-buy-beta-state").textContent = market.betaAutoEnabled ? "开" : "关";
 }
@@ -436,13 +441,14 @@ function renderDelta(m, nanos) {
   if (m.deltaSeen) {
     byId("omega-total").textContent = factorCount(AlchemyEconomy.omegaLevels(m));
     const omegaOn = m.deltaUpgrades.includes("omegaOne");
-    const multiplier = Math.round(AlchemyEconomy.chargeMultiplier(m) * 100) / 100;
+    const multiplier = AlchemyEconomy.chargeMultiplier(m);
     byId("omega-row-1").hidden = !omegaOn;
     byId("omega-row-2").hidden = true;
     byId("omega-row-3").hidden = true;
     omegaStats.querySelector("dl").hidden = !omegaOn;
-    byId("omega-effect-1").textContent = omegaOn ? "注能基础倍率 ×" + multiplier +
-      "，下次 α 注能门槛约为上次的 " + decimalFormat.format(AlchemyEconomy.chargeMultiplier(m) * Math.max(1, m.charges.alpha - 8) ** 2) + " 倍" : "无";
+    byId("omega-effect-1").textContent = multiplier < 13
+      ? "注能基础倍率从 13 倍降至 " + decimalFormat.format(multiplier) + " 倍。"
+      : "注能基础倍率为 13 倍，获得 Ω 后可降低。";
   }
   byId("omega-domain").hidden = !m.charges.beta;
   const {alpha,beta,gamma} = m.charges;
@@ -680,24 +686,22 @@ byId("auto-buy-beta").addEventListener("click", () => store.toggleBetaAutomation
 byId("reset-gamma-run").addEventListener("click", () => store.resetGammaRun());
 
 const settingsDialog = byId("settings-dialog");
-const clearAlchemyBetaButton = byId("clear-alchemy-beta");
 
 byId("settings-open").addEventListener("click", () => {
   stopFactorHolds();
-  clearAlchemyBetaButton.hidden = !market.alchemyBetaMax;
-  clearAlchemyBetaButton.disabled = !market.alchemyBeta && !market.inRealm && !market.inBetaRealm;
   settingsDialog.showModal();
 });
 byId("settings-close").addEventListener("click", () => settingsDialog.close());
 clearAlchemyBetaButton.addEventListener("click", async () => {
   if (!window.confirm("清空当前持有的炼金因子 β？如果正在挑战秘境，将立即退出且不结算本轮奖励。")) return;
-  clearAlchemyBetaButton.disabled = true;
+  clearingAlchemyBeta = clearAlchemyBetaButton.disabled = true;
   try {
     if (await store.clearAlchemyBeta()) {
       byId("realm-receipt").hidden = true;
-      settingsDialog.close();
+      byId("beta-receipt").textContent = "";
     }
   } finally {
+    clearingAlchemyBeta = false;
     clearAlchemyBetaButton.disabled = !market.alchemyBeta && !market.inRealm && !market.inBetaRealm;
   }
 });

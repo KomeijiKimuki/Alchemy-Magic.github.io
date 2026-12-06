@@ -94,7 +94,11 @@ const upgradePrices = new Map([
   ["gammaKeepsResources", 100n],
   ["alphaFoundation", (_, scale) => 10n ** 400n * scale],
   ["betaFlow", 819200n],
-  ["gammaExpansion", m => 185n + 14n * BigInt(m.gammaExpansion) + 15n * BigInt(m.gammaExpansion) ** 2n / 4n],
+  ["gammaExpansion", market => {
+    const level = BigInt(market.gammaExpansion);
+    const late = level > 9n ? level - 9n : 0n;
+    return 185n + 14n * level + 15n * level ** 2n / 4n + 60n * late ** 2n;
+  }],
 ]);
 
 const alphaPrecision = 6;

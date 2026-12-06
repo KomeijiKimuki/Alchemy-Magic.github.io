@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'self' 'sha256-ipLeD7JSylMM3aZWGR45+Kw76GHc2HxbjeYezd9wHyU='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'self' 'sha256-18O0pUgQxsDKw6rKTQ8Dv1btc9sgiGRY8D/D6v69kIQ='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#18161c">
   <meta name="description" content="点击炼金符印或按数字键 1，收集魔法因子α。">
@@ -132,7 +132,7 @@
     window.addEventListener("alchemy:ready", () => { ready = true; revealGame(); }, { once: true });
     window.addEventListener("alchemy:startup-error", event => failed("进度初始化失败：" + (event.detail || "未知错误")), { once: true });
     theme.rel = "stylesheet";
-    theme.href = "./alchemy.css?asset=f942101c769c";
+    theme.href = "./alchemy.css?asset=37a6dc33ac2d";
     theme.onload = () => { styled = true; revealGame(); };
     theme.onerror = () => failed("样式加载失败：alchemy.css");
     if (document.getElementById("embedded-theme")) {
@@ -141,7 +141,7 @@
   })();
 </script>
   <div class="backdrop" aria-hidden="true">
-    <img data-src="./starfield.png?asset=f942101c769c" decoding="async" fetchpriority="low" alt="" draggable="false">
+    <img data-src="./starfield.png?asset=37a6dc33ac2d" decoding="async" fetchpriority="low" alt="" draggable="false">
   </div>
 
   <div class="game" hidden>
@@ -199,9 +199,12 @@
           <h2>魔法因子<span class="alpha-letter">β</span></h2>
           <p id="beta-cost"></p><p id="beta-rate"></p>
         </div>
-        <button id="auto-buy-beta" class="auto-buy-button" type="button" aria-pressed="false" hidden>
-          <span>自动购买 β</span><strong id="auto-buy-beta-state">关</strong>
-        </button>
+        <div id="beta-controls" hidden>
+          <button id="auto-buy-beta" class="auto-buy-button" type="button" aria-pressed="false" hidden>
+            <span>自动购买 β</span><strong id="auto-buy-beta-state">关</strong>
+          </button>
+          <button type="button" id="clear-alchemy-beta" class="return-button" hidden>清空炼金因子 β</button>
+        </div>
       </div>
       <div class="factor-action beta-action" id="gamma-action" hidden>
         <button type="button" id="buy-gamma" class="sigil-button gamma-button" aria-label="购买一个魔法因子γ">
@@ -465,7 +468,6 @@
       <button type="button" id="toggle-realm-entry-prompt" aria-pressed="false" hidden>隐藏进入秘境提示<span aria-hidden="true"> · 关</span></button>
       <button type="button" id="export-save">导出存档</button>
       <button type="button" id="import-save">导入存档</button>
-      <button type="button" id="clear-alchemy-beta" hidden>清空炼金因子 β</button>
       <button type="button" id="reset-game" aria-haspopup="dialog">完全重置</button>
       <input type="file" id="save-file" accept=".json,application/json" hidden>
     </div>
@@ -492,9 +494,9 @@
       <dd class="resource-total">0</dd>
     </div>
   </template>
-  <script defer src="./economy.js?asset=f942101c769c"></script>
-  <script defer src="./progress.js?asset=f942101c769c"></script>
-  <script defer src="./realm-ui.js?asset=f942101c769c"></script>
-  <script defer src="./alchemy.js?asset=f942101c769c"></script>
+  <script defer src="./economy.js?asset=37a6dc33ac2d"></script>
+  <script defer src="./progress.js?asset=37a6dc33ac2d"></script>
+  <script defer src="./realm-ui.js?asset=37a6dc33ac2d"></script>
+  <script defer src="./alchemy.js?asset=37a6dc33ac2d"></script>
 </body>
 </html>

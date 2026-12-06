@@ -8,6 +8,8 @@ function createRealmUI() {
   const compactTotals = [...compact.querySelectorAll("b")];
   const portal = byId("realm-portal");
   const entryPromptToggle = byId("toggle-realm-entry-prompt");
+  const alphaEntryHint = byId("realm-action-hint");
+  const betaEntryHint = byId("beta-realm-hint");
   const shield = byId("unlock-shield");
   const viewport = byId("tree-viewport");
   const plane = byId("tree-plane");
@@ -23,13 +25,24 @@ function createRealmUI() {
     entryPromptToggle.setAttribute("aria-pressed", String(hideEntryPrompt));
     entryPromptToggle.lastElementChild.textContent = hideEntryPrompt ? " · 开" : " · 关";
   }
+  function renderEntryHints(m) {
+    alphaEntryHint.hidden = hideEntryPrompt && portal.dataset.state === "open";
+    betaEntryHint.hidden = hideEntryPrompt && !m.inRealm && !m.inBetaRealm;
+  }
   renderEntryPromptPreference();
   entryPromptToggle.addEventListener("click", () => {
     if (entryPromptToggle.hidden) return;
     hideEntryPrompt = !hideEntryPrompt;
     renderEntryPromptPreference();
+    renderEntryHints(market);
     try { localStorage.setItem(entryPromptKey, hideEntryPrompt ? "1" : "0"); }
     catch { /* The current preference is already applied. */ }
+  });
+  window.addEventListener("storage", event => {
+    if (event.key !== entryPromptKey && event.key !== null) return;
+    hideEntryPrompt = event.newValue === "1";
+    renderEntryPromptPreference();
+    renderEntryHints(market);
   });
   const confirmEntry = message => hideEntryPrompt || window.confirm(message);
   function factorRow(symbol, label) {
@@ -474,7 +487,7 @@ function createRealmUI() {
     portal.disabled = m.inBetaRealm;
     byId("beta-portal").disabled = m.inRealm;
     byId("beta-portal").dataset.state = m.inBetaRealm ? "active" : "open";
-    byId("beta-realm-hint").textContent = m.inBetaRealm ? "退出秘境 · 当前 " + m.gamma + " γ · 本轮最高 " + m.realmRunPeak + " γ" :
+    betaEntryHint.textContent = m.inBetaRealm ? "退出秘境 · 当前 " + m.gamma + " γ · 本轮最高 " + m.realmRunPeak + " γ" :
       m.inRealm ? "先退出炼金秘境 α" : "点击进入秘境";
     byId("beta-alpha-max-rule").lastChild.textContent = m.deltaUpgrades.includes("beta2") ? " 的效果已解禁。" : " 的效果已禁用。";
     byId("beta-gamma-growth").hidden = !m.a7Earned;
@@ -490,7 +503,8 @@ function createRealmUI() {
     portal.dataset.state = !open || pending ? "locked" : m.inRealm ? "active" : "open";
     const hint = !open ? (nanos >= AlchemyEconomy.realmUnlockCost ? "点击破除封印" : "封印中") :
       pending ? "封印正在破碎" : m.inRealm ? "退出秘境 · 当前 " + m.gamma + " γ · 本轮最高 " + m.realmRunPeak + " γ" : "点击进入秘境";
-    if (byId("realm-action-hint").textContent !== hint) byId("realm-action-hint").textContent = hint;
+    if (alphaEntryHint.textContent !== hint) alphaEntryHint.textContent = hint;
+    renderEntryHints(m);
     portal.setAttribute("aria-label", "炼金秘境 α，" + hint);
     portal.setAttribute("aria-disabled", String(pending || (!open && nanos < AlchemyEconomy.realmUnlockCost)));
     blockInput(pending ? m.realmOpensAt : 0);
