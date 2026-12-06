@@ -680,12 +680,27 @@ byId("auto-buy-beta").addEventListener("click", () => store.toggleBetaAutomation
 byId("reset-gamma-run").addEventListener("click", () => store.resetGammaRun());
 
 const settingsDialog = byId("settings-dialog");
+const clearAlchemyBetaButton = byId("clear-alchemy-beta");
 
 byId("settings-open").addEventListener("click", () => {
   stopFactorHolds();
+  clearAlchemyBetaButton.hidden = !market.alchemyBetaMax;
+  clearAlchemyBetaButton.disabled = !market.alchemyBeta && !market.inRealm && !market.inBetaRealm;
   settingsDialog.showModal();
 });
 byId("settings-close").addEventListener("click", () => settingsDialog.close());
+clearAlchemyBetaButton.addEventListener("click", async () => {
+  if (!window.confirm("清空当前持有的炼金因子 β？如果正在挑战秘境，将立即退出且不结算本轮奖励。")) return;
+  clearAlchemyBetaButton.disabled = true;
+  try {
+    if (await store.clearAlchemyBeta()) {
+      byId("realm-receipt").hidden = true;
+      settingsDialog.close();
+    }
+  } finally {
+    clearAlchemyBetaButton.disabled = !market.alchemyBeta && !market.inRealm && !market.inBetaRealm;
+  }
+});
 stickySetting.addEventListener("click", async () => {
   const show = stickyButton.hidden;
   if (!show) {

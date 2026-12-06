@@ -497,6 +497,12 @@ const AlchemyEconomy = {
     next.realmRunPeak = 0;
     return next;
   },
+  clearAlchemyBeta(manual, market, now) {
+    if (!market.alchemyBetaMax || (!market.alchemyBeta && !market.inRealm && !market.inBetaRealm)) return null;
+    const next = this.settleProduction(market, now, manual);
+    return { ...next, revision: next.revision + 1, alchemyBeta: 0, inRealm: false, inBetaRealm: false,
+      realmRunPeak: 0, realmActivityAt: null, realmTwelveAt: null, betaPaidUnits: 0, betaGrantOverflow: 0 };
+  },
   chargeDelta(manual, market, now, kind) {
     if (!market.inBetaRealm || !Object.prototype.hasOwnProperty.call(this.chargeRewards, kind)) return null;
     const cap = this.resourceCap(market, kind);

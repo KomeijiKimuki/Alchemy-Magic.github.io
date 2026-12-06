@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'sha256-bUYBftPHZbFEokn+E5KvJjkk4gcI0fKVDgC9luzHCtk=' 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'sha256-pcIrpKr5+m4vllnzC05qjNIplURrwMYg/ZwuYCJFroQ=' 'sha256-5tL9Xv/9LRkO7UwVJrDwmmya000dcWzu5Pv4PFqU2tQ=' 'sha256-Etjfzn+vPVmJ3zz5hDHnp1bj5IQ6w0/65SXscGL+SkQ=' 'sha256-o6mA1W3iXV8mGbF1CEa5JBbkl991ngTZzwGiaXHiPns=' 'self' 'sha256-3wm7fUIvDiIP8S8MFSVMpns07frivJ0MQ3VKMVKQhVc='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'sha256-bUYBftPHZbFEokn+E5KvJjkk4gcI0fKVDgC9luzHCtk=' 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'sha256-T7uGtKSO4RepSdlf9iTkmexehncuId0Y8dWRcP3WZzs=' 'sha256-5tL9Xv/9LRkO7UwVJrDwmmya000dcWzu5Pv4PFqU2tQ=' 'sha256-c3ic3E2cv7f+VwZasa8lhKv3zAFE34drrixA3OWOaPU=' 'sha256-eHtfRe5CuEJBR4oHZh1NJIhqbS3MAYoUuYkqQWpbju8=' 'self' 'sha256-qgp8QmEi7Nh1xFNFnGUJLfP5dtoClIQdupjD1pOCHoA='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#18161c">
   <meta name="description" content="点击炼金符印或按数字键 1，收集魔法因子α。">
@@ -1227,7 +1227,7 @@ kbd {
     window.addEventListener("alchemy:ready", () => { ready = true; revealGame(); }, { once: true });
     window.addEventListener("alchemy:startup-error", event => failed("进度初始化失败：" + (event.detail || "未知错误")), { once: true });
     theme.rel = "stylesheet";
-    theme.href = "./alchemy.css?asset=c5b6a1f28d32";
+    theme.href = "./alchemy.css?asset=c4f1b1b82433";
     theme.onload = () => { styled = true; revealGame(); };
     theme.onerror = () => failed("样式加载失败：alchemy.css");
     if (document.getElementById("embedded-theme")) {
@@ -1236,7 +1236,7 @@ kbd {
   })();
 </script>
   <div class="backdrop" aria-hidden="true">
-    <img data-src="./starfield.png?asset=c5b6a1f28d32" decoding="async" fetchpriority="low" alt="" draggable="false">
+    <img data-src="./starfield.png?asset=c4f1b1b82433" decoding="async" fetchpriority="low" alt="" draggable="false">
   </div>
 
   <div class="game" hidden>
@@ -1560,6 +1560,7 @@ kbd {
       <button type="button" id="toggle-realm-entry-prompt" aria-pressed="false" hidden>隐藏进入秘境提示<span aria-hidden="true"> · 关</span></button>
       <button type="button" id="export-save">导出存档</button>
       <button type="button" id="import-save">导入存档</button>
+      <button type="button" id="clear-alchemy-beta" hidden>清空炼金因子 β</button>
       <button type="button" id="reset-game" aria-haspopup="dialog">完全重置</button>
       <input type="file" id="save-file" accept=".json,application/json" hidden>
     </div>
@@ -2084,6 +2085,12 @@ const AlchemyEconomy = {
     next.inBetaRealm = false;
     next.realmRunPeak = 0;
     return next;
+  },
+  clearAlchemyBeta(manual, market, now) {
+    if (!market.alchemyBetaMax || (!market.alchemyBeta && !market.inRealm && !market.inBetaRealm)) return null;
+    const next = this.settleProduction(market, now, manual);
+    return { ...next, revision: next.revision + 1, alchemyBeta: 0, inRealm: false, inBetaRealm: false,
+      realmRunPeak: 0, realmActivityAt: null, realmTwelveAt: null, betaPaidUnits: 0, betaGrantOverflow: 0 };
   },
   chargeDelta(manual, market, now, kind) {
     if (!market.inBetaRealm || !Object.prototype.hasOwnProperty.call(this.chargeRewards, kind)) return null;
@@ -3782,6 +3789,14 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
         return true;
       }, true);
     },
+    clearAlchemyBeta() {
+      return edit(s => {
+        const next = economy.clearAlchemyBeta(BigInt(s.manual), s.market, Date.now());
+        if (!next) return false;
+        s.market = next;
+        return true;
+      }, true);
+    },
     reset() {
       return edit(s => {
         const fresh = initial();
@@ -5027,12 +5042,27 @@ byId("auto-buy-beta").addEventListener("click", () => store.toggleBetaAutomation
 byId("reset-gamma-run").addEventListener("click", () => store.resetGammaRun());
 
 const settingsDialog = byId("settings-dialog");
+const clearAlchemyBetaButton = byId("clear-alchemy-beta");
 
 byId("settings-open").addEventListener("click", () => {
   stopFactorHolds();
+  clearAlchemyBetaButton.hidden = !market.alchemyBetaMax;
+  clearAlchemyBetaButton.disabled = !market.alchemyBeta && !market.inRealm && !market.inBetaRealm;
   settingsDialog.showModal();
 });
 byId("settings-close").addEventListener("click", () => settingsDialog.close());
+clearAlchemyBetaButton.addEventListener("click", async () => {
+  if (!window.confirm("清空当前持有的炼金因子 β？如果正在挑战秘境，将立即退出且不结算本轮奖励。")) return;
+  clearAlchemyBetaButton.disabled = true;
+  try {
+    if (await store.clearAlchemyBeta()) {
+      byId("realm-receipt").hidden = true;
+      settingsDialog.close();
+    }
+  } finally {
+    clearAlchemyBetaButton.disabled = !market.alchemyBeta && !market.inRealm && !market.inBetaRealm;
+  }
+});
 stickySetting.addEventListener("click", async () => {
   const show = stickyButton.hidden;
   if (!show) {

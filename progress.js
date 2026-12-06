@@ -649,6 +649,14 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
         return true;
       }, true);
     },
+    clearAlchemyBeta() {
+      return edit(s => {
+        const next = economy.clearAlchemyBeta(BigInt(s.manual), s.market, Date.now());
+        if (!next) return false;
+        s.market = next;
+        return true;
+      }, true);
+    },
     reset() {
       return edit(s => {
         const fresh = initial();
