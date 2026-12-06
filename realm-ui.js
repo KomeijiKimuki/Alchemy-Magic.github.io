@@ -110,7 +110,7 @@ function createRealmUI() {
     catch { /* The control also works when storage is unavailable. */ }
   });
 
-  function positionTree() { plane.style.transform = "translate(" + panX + "px," + panY + "px)"; }
+  function positionTree() { plane.style.transform = "translate(-50%, -50%) translate(" + panX + "px," + panY + "px)"; }
   function recenter() {
     panX = panY = 0;
     drag = undefined;

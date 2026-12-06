@@ -289,6 +289,15 @@ function exponentialCount(digits) {
 }
 
 function factorCount(value) {
+  if (typeof value === "bigint" && value > 10n ** 120n) {
+    const hex = value.toString(16);
+    const log = Math.log10(parseInt(hex.slice(0,12),16)) + (hex.length-12)*Math.log10(16);
+    const exponent = Math.floor(log);
+    const prefix = 10 ** (log-exponent+2);
+    // Resolve a decimal display boundary exactly if logarithmic rounding could cross it.
+    if (Math.abs(prefix-Math.round(prefix)) > Math.max(1,exponent)*1e-11)
+      return String(Math.floor(prefix)/100) + "e" + exponent;
+  }
   return value >= exponentialThreshold ? exponentialCount(String(value).split(".")[0]) : numberFormat.format(value);
 }
 
@@ -296,8 +305,7 @@ function alphaUnits(nanos) {
   const cent = AlchemyEconomy.scale / 100n;
   const rounded = (nanos + cent / 2n) / cent;
   const whole = rounded / 100n;
-  const digits = whole.toString();
-  if (whole >= exponentialThreshold) return exponentialCount(digits);
+  if (whole >= exponentialThreshold) return factorCount(whole);
   const fraction = String(rounded % 100n).padStart(2,"0").replace(/0+$/, "");
   return numberFormat.format(whole) + (fraction ? "." + fraction : "");
 }
@@ -308,6 +316,7 @@ function renderResourceTotal(total, formatted) {
   total.title = formatted;
 }
 
+const formattedUpgradeCosts = new Map();
 function renderAlchemy(nanos) {
   const expansionSource = byId("gamma-expansion-source");
   const source = market.deltaUpgrades.includes("alpha5") && AlchemyEconomy.expansionUnlocked(market) ? "秘境外最高 γ 持有量" : "γ";
@@ -356,8 +365,13 @@ function renderAlchemy(nanos) {
       status = excessSealed ? "超出等级封印" : cap === null ? "已购买" : "已满级";
     } else if (price !== null) {
       const scale = AlchemyEconomy.scale;
-      const wholePrice = isAlpha ? (price + scale - 1n) / scale : price;
-      status = factorCount(wholePrice) + " " + currencySymbols[currency];
+      let cached = formattedUpgradeCosts.get(kind);
+      if (cached?.price !== price) {
+        const whole = isAlpha ? (price + scale - 1n) / scale : price;
+        cached = {price, text: factorCount(whole) + " " + currencySymbols[currency]};
+        formattedUpgradeCosts.set(kind, cached);
+      }
+      status = cached.text;
     } else {
       status = "价格待定";
     }
@@ -427,7 +441,8 @@ function renderDelta(m, nanos) {
     byId("omega-row-2").hidden = true;
     byId("omega-row-3").hidden = true;
     omegaStats.querySelector("dl").hidden = !omegaOn;
-    byId("omega-effect-1").textContent = omegaOn ? "削弱注能价格增长，下次注能 ×" + multiplier : "无";
+    byId("omega-effect-1").textContent = omegaOn ? "注能基础倍率 ×" + multiplier +
+      "，下次 α 注能门槛约为上次的 " + decimalFormat.format(AlchemyEconomy.chargeMultiplier(m) * Math.max(1, m.charges.alpha - 8) ** 2) + " 倍" : "无";
   }
   byId("omega-domain").hidden = !m.charges.beta;
   const {alpha,beta,gamma} = m.charges;
@@ -484,17 +499,6 @@ function alignDeltaCards() {
       if (!card.hidden && heights[index]) card.style.minHeight = heights[index] + "px";
     });
   });
-}
-let lastAutoGammaAt = 0;
-function maybeAutoGamma(m) {
-  if (recoveryMode) return;
-  const now = Date.now();
-  if (now - lastAutoGammaAt < 1000) return;
-  lastAutoGammaAt = now;
-  if (!AlchemyEconomy.autoGammaActive(m)) return;
-  const quote = AlchemyEconomy.quoteGamma(m);
-  if (!quote || m.beta < quote.price) return;
-  queueMicrotask(() => store.purchase("gamma"));
 }
 function renderAmount(value, clicked, quote, nanos, time) {
   if (time && activeView === "achievements") {
@@ -567,7 +571,6 @@ function renderAmount(value, clicked, quote, nanos, time) {
     gammaQuoteChanged ||
     quote.betaRetention !== market.betaRetention || quote.betaAutomation !== market.betaAutomation ||
     quote.a4Earned !== market.a4Earned || quote.peakGamma !== market.peakGamma;
-  maybeAutoGamma(quote);
   if (painted && !changed && affordable === lastAffordable) {
     if (activeView === "alchemy") renderAlchemy(nanos);
     return;
@@ -936,7 +939,7 @@ if (pagesLoading) {
     () => window.dispatchEvent(new Event("alchemy:ready")),
     error => {
       console.error(error);
-      window.dispatchEvent(new Event("alchemy:startup-error"));
+      window.dispatchEvent(new CustomEvent("alchemy:startup-error",{detail:String(error?.message || error)}));
     }
   );
 }

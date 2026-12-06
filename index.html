@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'self' 'sha256-1MPnwlaiNi6X0kQc1LxY3pdJQ2wd0DgVZMJMyf8MCRM='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'self' 'sha256-3wm7fUIvDiIP8S8MFSVMpns07frivJ0MQ3VKMVKQhVc='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#18161c">
   <meta name="description" content="点击炼金符印或按数字键 1，收集魔法因子α。">
@@ -60,6 +60,8 @@
     <p id="pages-loading-status" role="status">正在加载游戏…</p>
     <a id="pages-loading-retry" href="" hidden>重新加载</a>
     <a id="pages-loading-recover" href="?recover=1" hidden>暂停自动购买并进入</a>
+    <a id="pages-loading-export" href="#" hidden>备份本机存档</a>
+    <a id="pages-loading-alternate" href="./rescue.html?recover=1" hidden>使用备用入口</a>
     <noscript><p>启用 JavaScript 后即可游玩。</p></noscript>
   </div>
 </section>
@@ -70,6 +72,21 @@
     const retry = document.getElementById("pages-loading-retry");
     const recover = document.getElementById("pages-loading-recover");
     const theme = document.createElement("link");
+    const backup = document.getElementById("pages-loading-export");
+    function storedSave() {
+      try { return localStorage.getItem("alchemy-magic:offline-v2:pages-beta") || localStorage.getItem("alchemy-magic:offline-v2"); }
+      catch (_) { return null; }
+    }
+    backup.onclick = event => {
+      event.preventDefault();
+      const raw = storedSave();
+      if (!raw) return;
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(new Blob([raw], {type:"application/json"}));
+      link.download = "炼金魔法存档备份.json";
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    };
     let styled = false;
     let ready = false;
     let readingSave = false;
@@ -78,16 +95,24 @@
       if (screen.hidden) return;
       status.textContent = message;
       retry.hidden = false;
+      backup.hidden = !storedSave();
+      document.getElementById("pages-loading-alternate").hidden = !!document.getElementById("embedded-theme");
+      const next = new URL(location.href);
+      next.searchParams.set("retry", Date.now());
+      retry.href = next.href;
       recover.hidden = !readingSave || new URLSearchParams(location.search).get("recover") === "1";
     }
 
     const waiting = setTimeout(() => showRetry("加载时间较长，可以继续等待或重新加载。"), 12000);
-    const failed = () => {
+    let firstFailure;
+    const failed = message => {
       clearTimeout(waiting);
-      showRetry("游戏资源加载失败，请重新加载。");
+      firstFailure = firstFailure || message;
+      showRetry(firstFailure);
     };
     const onError = event => {
-      if (event.target instanceof HTMLScriptElement || event instanceof ErrorEvent) failed();
+      if (event.target instanceof HTMLScriptElement) failed("脚本加载失败：" + event.target.src.split("/").pop().split("?")[0]);
+      else if (event instanceof ErrorEvent) failed("启动失败：" + event.message);
     };
     function revealGame() {
       if (!styled || !ready) return;
@@ -105,16 +130,18 @@
       if (retry.hidden) status.textContent = "正在读取存档并结算离线收益…";
     }, { once: true });
     window.addEventListener("alchemy:ready", () => { ready = true; revealGame(); }, { once: true });
-    window.addEventListener("alchemy:startup-error", failed, { once: true });
+    window.addEventListener("alchemy:startup-error", event => failed("进度初始化失败：" + (event.detail || "未知错误")), { once: true });
     theme.rel = "stylesheet";
-    theme.href = "./alchemy.css?asset=4d69ed032359";
+    theme.href = "./alchemy.css?asset=c5b6a1f28d32";
     theme.onload = () => { styled = true; revealGame(); };
-    theme.onerror = failed;
-    document.head.append(theme);
+    theme.onerror = () => failed("样式加载失败：alchemy.css");
+    if (document.getElementById("embedded-theme")) {
+      styled = true;
+    } else document.head.append(theme);
   })();
 </script>
   <div class="backdrop" aria-hidden="true">
-    <img data-src="./starfield.png?asset=4d69ed032359" decoding="async" fetchpriority="low" alt="" draggable="false">
+    <img data-src="./starfield.png?asset=c5b6a1f28d32" decoding="async" fetchpriority="low" alt="" draggable="false">
   </div>
 
   <div class="game" hidden>
@@ -464,9 +491,9 @@
       <dd class="resource-total">0</dd>
     </div>
   </template>
-  <script defer src="./economy.js?asset=4d69ed032359"></script>
-  <script defer src="./progress.js?asset=4d69ed032359"></script>
-  <script defer src="./realm-ui.js?asset=4d69ed032359"></script>
-  <script defer src="./alchemy.js?asset=4d69ed032359"></script>
+  <script defer src="./economy.js?asset=c5b6a1f28d32"></script>
+  <script defer src="./progress.js?asset=c5b6a1f28d32"></script>
+  <script defer src="./realm-ui.js?asset=c5b6a1f28d32"></script>
+  <script defer src="./alchemy.js?asset=c5b6a1f28d32"></script>
 </body>
 </html>

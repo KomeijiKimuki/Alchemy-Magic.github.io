@@ -2,6 +2,16 @@
 
 // Extra precision keeps compounded growth accurate before rounding the quote.
 const pricePrecision = 10n ** 36n;
+let extendedAlphaPriceLog;
+function rangeProduct(first, last) {
+  if (last - first < 16) {
+    let result = 1n;
+    for (let i = first; i <= last; i++) result *= BigInt(i);
+    return result;
+  }
+  const mid = Math.floor((first + last) / 2);
+  return rangeProduct(first, mid) * rangeProduct(mid + 1, last);
+}
 function alphaUpgradeCost(level, discountLevel, scale, enhancedDiscount) {
   const discount = BigInt(discountLevel ?? 0);
   let rawNumerator = 200000n;
@@ -92,6 +102,10 @@ const compactAlphaDigits = 46;
 const compactAlphaThreshold = 10n ** BigInt(compactAlphaDigits - 1);
 
 function decimalLog(value) {
+  if (value > 10n ** 120n) {
+    const hex=value.toString(16);
+    return Math.log10(parseInt(hex.slice(0,13),16)) + (hex.length-13)*Math.log10(16);
+  }
   const digits = value.toString();
   const head = digits.slice(0, 15);
   return Math.log10(Number(head)) + digits.length - head.length;
@@ -188,7 +202,7 @@ const AlchemyEconomy = {
     return this.deltaCosts[target] * 2 ** level;
   },
   purchaseEnchant(manual,m,now,id) {
-    if (!Object.hasOwn(this.enchantNodes, id) || !m.alchemyBetaMax) return null;
+    if (!Object.prototype.hasOwnProperty.call(this.enchantNodes, id) || !m.alchemyBetaMax) return null;
     const [,region,step] = id.split("-");
     const level = Number(m.enchants?.[id] || 0);
     if (level >= 3) return null;
@@ -211,7 +225,7 @@ const AlchemyEconomy = {
     return (!this.lateDelta(id) || m.charges.beta > 0) && (!id.endsWith("Omega") || m.deltaUpgrades.includes("omega"));
   },
   nextDeltaCost(m, id) {
-    if (!Object.hasOwn(this.deltaCosts,id) || !this.deltaVisible(m,id)) return null;
+    if (!Object.prototype.hasOwnProperty.call(this.deltaCosts,id) || !this.deltaVisible(m,id)) return null;
     const level = this.deltaLevel(m,id);
     if (id === "omegaOne") return level ? null : 1;
     if (id.endsWith("Omega")) return level >= 13 ? null : level + Number(m.deltaUpgrades.includes("omegaOne"));
@@ -311,12 +325,21 @@ const AlchemyEconomy = {
       (!m.inBetaRealm && (!m.inRealm || m.deltaUpgrades.includes("alpha5"))));
   },
   continuousBeta(m) { return m.betaFlow && (this.outsideDelta(m) || this.emTier(m, "outside") >= 2); },
+  capMemo: new Map(),
   resourceCap(m, kind) {
     const start = { alpha: 169n, beta: 13n, gamma: 1n }[kind];
     const charges = BigInt(m.charges[kind]);
-    if (!m.deltaUpgrades?.includes("omegaOne")) return start * 13n ** charges;
-    const base = BigInt(4 + this.omegaLevels(m));
-    return start * (base + 44n) ** charges / base ** charges;
+    const omega = m.deltaUpgrades?.includes("omegaOne") ? this.omegaLevels(m) : -1;
+    const last = this.capMemo.get(kind);
+    if (last?.charges === charges && last.omega === omega) return last.value;
+    const base = BigInt(4 + omega);
+    // Cap after 9 infusions is the tenth target. The eleventh and later
+    // targets compound successive square factors in addition to the usual base.
+    const growth = kind === "alpha" && charges >= 10n ? rangeProduct(2, Number(charges) - 8) ** 2n : 1n;
+    const value = omega < 0 ? start * growth * 13n ** charges :
+      start * growth * (base + 44n) ** charges / base ** charges;
+    this.capMemo.set(kind,{charges,omega,value});
+    return value;
   },
   treeNodes: {
     "ss-0": { cost: 1, requires: [], text: "秘境内启用 AL11，效果为等级 ÷ 13。" },
@@ -475,7 +498,7 @@ const AlchemyEconomy = {
     return next;
   },
   chargeDelta(manual, market, now, kind) {
-    if (!market.inBetaRealm || !Object.hasOwn(this.chargeRewards, kind)) return null;
+    if (!market.inBetaRealm || !Object.prototype.hasOwnProperty.call(this.chargeRewards, kind)) return null;
     const cap = this.resourceCap(market, kind);
     const next = this.settlePurchase(market, now, manual);
     const held = kind === "alpha" ? this.balance(manual, next, now) / this.scale : BigInt(next[kind]);
@@ -526,7 +549,7 @@ const AlchemyEconomy = {
     return this.treeNodes[id].requires.every(parent => this.hasTreeNode(market, parent));
   },
   purchaseTreeNode(manual, market, now, id) {
-    if (!Object.hasOwn(this.treeNodes, id) || !market.alchemyAlphaMax ||
+    if (!Object.prototype.hasOwnProperty.call(this.treeNodes, id) || !market.alchemyAlphaMax ||
         this.hasTreeNode(market, id) || !this.meetsTreePrerequisites(market, id)) return null;
     const { cost } = this.treeNodes[id];
     if (cost === null || market.alchemyAlpha < cost) return null;
@@ -559,28 +582,18 @@ const AlchemyEconomy = {
   },
   betaRealmFirstGammaPrice(market) {
     const held = BigInt(market.alchemyBeta ?? 0);
-    const early = held < 13n ? held : 13n;
-    const excess = held - early;
-    const stored = held > 7n ? held - 7n : 0n;
-    const saving = stored < 9n ? stored : 9n;
-    const high = stored - saving;
-    const record = BigInt(Math.max(0, (market.alchemyBetaMax ?? 0) - 8));
-    // Soften large balances, and taper the extra surcharge once beta-max advances.
-    const surcharge = (170n * saving ** 3n + 18000n * high / (2n + high)) * 16n /
-      (16n + record * record);
-    return this.gammaPrice(0) + 9n * early * early * (early + 1n) / 8n +
-      7700n * excess / (13n + excess) + 12n * excess + surcharge;
+    const record = BigInt(Math.min(13, market.alchemyBetaMax ?? 0));
+    const pressure = 12n * held + 6n * held ** 2n + 3n * held ** 3n;
+    return this.gammaPrice(0) + pressure * (169n + record ** 3n) / 169n;
   },
   quoteGamma(market, now = market.at) {
     const priceAt = gamma => {
       if (market.inBetaRealm) {
         if (!gamma) return this.betaRealmFirstGammaPrice(market);
         const g = BigInt(gamma);
+        if (g >= 13n) return 10n ** 16n * (g - 12n) ** 4n;
         // A fixed ladder in held beta. Infusing a resource never moves its goalpost.
-        const excess = g > 12n ? g - 12n : 0n;
-        const early = g < 12n ? g : 12n;
-        const base = 169n + 120n * g + 350n * g * g + 16n * early ** 4n +
-          64n * early ** 3n * excess + 8n * excess ** 3n;
+        const base = 169n + 120n * g + 350n * g * g + 16n * g ** 4n;
         const preparation = 20 + 65 * gamma / (gamma + 17);
         const strain = Math.max(0, preparation - market.alchemyAlphaMax) / 6;
         const discovery = Math.max(0, gamma + 1 - market.alchemyBetaMax);
@@ -591,10 +604,9 @@ const AlchemyEconomy = {
         const missing = Object.keys(this.enchantNodes).length * 3 -
           Object.values(market.enchants ?? {}).reduce((sum, level) => sum + level, 0);
         const unfinished = BigInt(missing);
-        const capstone = g >= 12n && market.alchemyBetaMax < 13
-          ? 650000n + 16000n * unfinished ** 2n + 350000n * unfinished / (unfinished + 1n) +
-            550000n * (g - 12n) ** 2n : 0n;
-        return (base * BigInt(weight) + 999n) / 1000n + capstone;
+        const capstone = g === 12n && market.alchemyBetaMax < 13
+          ? 650000n + 16000000n * unfinished ** 2n + 350000n * unfinished / (unfinished + 1n) : 0n;
+        return (base * BigInt(weight) + 999n) / 1000n + 4n * g ** 4n * (g + 2n) + capstone;
       }
       if (market.inRealm && market.deltaUpgrades?.includes("alpha")) {
         const a = this.realmAlchemyBalance(market);
@@ -895,7 +907,8 @@ const AlchemyEconomy = {
   },
   produced(market, now, multiplierPercent = this.productionMultiplierPercent,
     stickyRate = this.stickyAlphaClicksPerSecond, manual = 0n) {
-    const until = Math.max(now, market.at);
+    if (now <= market.at) return BigInt(market.earned);
+    const until = now;
     const elapsed = market.inRealm
       ? this.realmAutomaticTime(market, BigInt(market.at), BigInt(until))
       : BigInt(until - market.at);
@@ -992,8 +1005,26 @@ const AlchemyEconomy = {
     if (typeof price !== "function") return price;
     if (!kind.startsWith("alpha")) return price(market, this.scale);
     const key = [market[kind], this.activeAlphaLevel(market,"alphaUpgradeDiscount"), market.alphaDiscountLevelUnlock,this.discountPower(market)].join("/");
+    const clickUpgrade = kind === "alphaAutomation" || kind === "alphaClickBoost";
     const cached = this.priceMemo.get(kind);
     if (cached?.key === key) return cached.value;
+    if (clickUpgrade) {
+      const twin = this.priceMemo.get(kind === "alphaAutomation" ? "alphaClickBoost" : "alphaAutomation");
+      if (twin?.key === key) { this.priceMemo.set(kind,twin); return twin.value; }
+      const steps = market[kind] - 168;
+      if (steps > 250) {
+        extendedAlphaPriceLog ??= decimalLog(alphaUpgradeCost(168,0,this.scale,true));
+        const discount = this.activeAlphaLevel(market,"alphaUpgradeDiscount");
+        const log = extendedAlphaPriceLog + steps * Math.log10(2197) +
+          steps * (steps + 1) / 2 * Math.log10(14/13) - discount *
+          (this.discountPower(market) + (market.alphaDiscountLevelUnlock ? 1 : Math.log10(1.25)));
+        if (log >= compactAlphaDigits || log < -1) {
+          const value = log < -1 ? 1n : amountFromLog(log,12);
+          this.priceMemo.set(kind,{key,value});
+          return value;
+        }
+      }
+    }
     let value = price(market, this.scale);
     if (kind === "alphaAutomation" || kind === "alphaClickBoost") {
       const exponent = this.discountPower(market) * this.activeAlphaLevel(market,"alphaUpgradeDiscount");
@@ -1292,11 +1323,11 @@ const AlchemyEconomy = {
       const boost = 12 + this.emTier(next, "outside6");
       const effectiveBatch = this.extendedBeta(next) ?
         batch * BigInt(156 + next.betaPriceReduction * boost) / 156n : batch;
-      const unitCost = workLimit => {
-        if (workLimit !== undefined && this.betaPriceAbove(next, workLimit * effectiveBatch / this.scale)) {
+      const unitCost = (workLimit, stock = next) => {
+        if (workLimit !== undefined && this.betaPriceAbove(stock, workLimit * effectiveBatch / this.scale)) {
           return workLimit + 1n;
         }
-        const quote = this.betaPurchasePrice(next, this.balance(manual,next,next.at));
+        const quote = this.betaPurchasePrice(stock, stock.inRealm ? this.balance(manual,stock,stock.at) : 0n);
         const throughput = rate * BigInt(cooldown) / 1000n;
         const orderCost = quote > throughput ? quote : throughput;
         return (orderCost * this.scale + effectiveBatch - 1n) / effectiveBatch || 1n;
@@ -1342,11 +1373,24 @@ const AlchemyEconomy = {
           const cost = unitCost(work);
           if (work < cost) break;
           // Requote at least once per old batch so AL23 and price growth still apply.
-          const lots = Math.min(capacity - next.beta, Math.max(1, Number(batch / this.scale)), Number(work / cost));
+          let lots = Math.min(capacity - next.beta, Math.max(1, Number(batch / this.scale)), Number(work / cost));
+          let debit = cost * BigInt(lots);
+          // Prices outside the realms rise monotonically. Skip whole groups
+          // only when even the upper bound costs a negligible fraction of work.
+          if (!next.inRealm && !next.inBetaRealm && work >= compactAlphaThreshold && debit * 1000000000000000n < work) {
+            const stride = lots;
+            const limit = Math.min(capacity-next.beta, stride * 4096);
+            for (let count = lots * 2; count <= limit; count *= 2) {
+              const upper = BigInt(count) * unitCost(undefined,{...next,beta:next.beta+count-stride});
+              if (upper * 1000000000000000n > work) break;
+              debit = upper;
+              lots = count;
+            }
+          }
           next.beta += lots;
           if (next.inBetaRealm) next.betaPaidUnits += lots;
           next.revision += lots;
-          work -= cost * BigInt(lots);
+          work -= debit;
           yield;
         }
         next.flowWork = next.beta < capacity ? String(work) : "0";

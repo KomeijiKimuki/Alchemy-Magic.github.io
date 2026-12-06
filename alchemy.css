@@ -807,7 +807,7 @@ kbd {
 #unlock-shield { position: fixed; inset: 0; z-index: 99; touch-action: none; cursor: wait; }
 .tree-tabs { margin-bottom: .65rem; }
 #tree-viewport {
-  position: relative; width: 100%; height: clamp(20rem, 67dvh, 45rem); overflow: hidden; border-radius: .65rem;
+  position: relative; width: 100%; min-height: 20rem; height: clamp(20rem, 67vh, 45rem); height: clamp(20rem, 67dvh, 45rem); overflow: hidden; border-radius: .65rem;
   container-type: size;
   touch-action: none; user-select: none; cursor: grab; border: 1px solid #a787735c;
   background: radial-gradient(ellipse at center, #4d323e50, #201d28eb), #28222c;
@@ -815,7 +815,11 @@ kbd {
 #tree-viewport:active { cursor: grabbing; }
 #tree-plane {
   --preferred-size: clamp(19rem, 46vw, 32rem);
-  position: absolute; left: 50%; top: 50%; translate: -50% -50%; aspect-ratio: 1;
+  position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); aspect-ratio: 1;
+  width: var(--preferred-size);
+}
+@supports (width: 1cqw) and (height: 1cqh) {
+#tree-plane {
   width: min(var(--preferred-size), calc((100cqw - 3.5rem) * 360 / 239.023), calc((100cqh - 3.5rem) * 360 / 276));
 }
 #tree-plane:has(.tree-node-outer:not([hidden])) {
@@ -832,6 +836,7 @@ kbd {
   --root-size: clamp(2rem, 17cqw, 3.6rem);
   width: var(--plane-size);
   top: calc(50% - 1.5rem);
+}
 }
 .tree-circle { position: absolute; inset: 0; width: 100%; overflow: visible; fill: none; pointer-events: none; stroke: #6c5055; }
 .tree-ring { stroke: #97686870; }

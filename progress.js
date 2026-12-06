@@ -82,7 +82,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
   function decode(raw) {
     const data = JSON.parse(raw);
     if (isInteger(data?.version) && data.version > saveVersion) throw new FutureSaveVersionError();
-    if (data?.version < 29 && Object.hasOwn(data, "integrity")) throw new Error("存档版本与校验记录不符");
+    if (data?.version < 29 && Object.prototype.hasOwnProperty.call(data, "integrity")) throw new Error("存档版本与校验记录不符");
     if (data?.version >= 29) {
       const { integrity, ...payload } = data;
       if (fingerprint(payload) !== integrity) throw new Error("存档校验失败，数据可能已被修改");
@@ -126,7 +126,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
     late.betaPaidUnits = data.version >= 33 && isInteger(m.betaPaidUnits) ? m.betaPaidUnits : 0;
     if (!late.enchants || typeof late.enchants !== "object" || Array.isArray(late.enchants) ||
         Object.entries(late.enchants).some(([id,n]) => !/^En-[123]-[1-7]$/.test(id) || !isInteger(n) || n > 3 ||
-          !late.alchemyBetaMax || (+id.at(-1)>1 && !late.enchants[id.slice(0,-1)+(+id.at(-1)-1)])) ||
+          !late.alchemyBetaMax || (+id.slice(-1)>1 && !late.enchants[id.slice(0,-1)+(+id.slice(-1)-1)])) ||
         !isInteger(late.betaStartLevel) || late.betaStartLevel > 13 || !isInteger(late.betaPaidUnits) ||
         (!inBetaRealm && late.betaPaidUnits !== 0)) throw new Error("附魔或秘境购买记录异常");
     const time = data.version >= 29 ? data.time : newTime(savedAt);
@@ -141,7 +141,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
           const max = id.endsWith("Omega") ? 13 : 4;
           return economy.deltaLevel(late,id) > max;
         }) ||
-        deltaUpgrades.some(id => (!Object.hasOwn(economy.deltaCosts,id) || economy.deltaCosts[id] === null)) || !isCount(late.flowWork) ||
+        deltaUpgrades.some(id => (!Object.prototype.hasOwnProperty.call(economy.deltaCosts,id) || economy.deltaCosts[id] === null)) || !isCount(late.flowWork) ||
         typeof late.legacyEm13PaidWithGamma !== "boolean" ||
         (late.legacyEm13PaidWithGamma && !deltaUpgrades.includes("outside3")) ||
         !isInteger(late.betaGrantOverflow) || (!inBetaRealm && late.betaGrantOverflow !== 0) ||
@@ -173,7 +173,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
         typeof a7Earned !== "boolean" || (a7Earned && alchemyAlphaMax < economy.realmGammaCap) ||
         !Array.isArray(treeUpgrades) || treeUpgrades.length > Object.keys(economy.treeNodes).length - 1 ||
         new Set(treeUpgrades).size !== treeUpgrades.length ||
-        treeUpgrades.some(id => typeof id !== "string" || id === "ss-0" || !Object.hasOwn(economy.treeNodes, id) ||
+        treeUpgrades.some(id => typeof id !== "string" || id === "ss-0" || !Object.prototype.hasOwnProperty.call(economy.treeNodes, id) ||
           economy.treeNodes[id].cost === null || !economy.meetsTreePrerequisites({ treeRoot, treeUpgrades }, id)) ||
         (stickyAlphaAt !== null && (!isInteger(stickyAlphaAt) || stickyAlphaAt > m.at)) ||
         ![m.spent, m.earned].every(isCount) || m.revision < highestGamma ||
@@ -365,30 +365,49 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
     delete s.market.legacyClickBoost;
   }
 
+  let replayGeneration = 0;
+  let resumeReplay;
+  function interruptReplay() {
+    replayGeneration++;
+    resumeReplay?.();
+  }
   async function runAutomation(steps) {
+    const generation = replayGeneration;
     const clock = () => typeof performance === "undefined" ? Date.now() : performance.now();
     let slice = clock();
     let events = 0;
     for (let step = steps.next(); ; step = steps.next()) {
       if (step.done) return step.value;
       if (++events < 48 && clock() - slice < 8) continue;
-      await new Promise(resolve => setTimeout(resolve, 0));
+      await new Promise(resolve => {
+        const resume = () => {
+          resumeReplay = undefined;
+          resolve();
+        };
+        const timer = setTimeout(resume, 0);
+        resumeReplay = () => { clearTimeout(timer); resume(); };
+      });
+      if (generation !== replayGeneration) return null;
       slice = clock();
       events = 0;
     }
   }
 
   let pendingEdit;
-  function edit(change, clicked = false, replaceProtected = false) {
+  let pendingClicks = 0;
+  function edit(change, clicked = false, replaceProtected = false, availableOnly = false) {
     const apply = () => {
-      const draft = load();
-      state = draft;
-      if (protectedPrimary && !replaceProtected) return false;
+      const loaded = load();
+      if (protectedPrimary && !replaceProtected) {
+        state = loaded;
+        return false;
+      }
+      const draft = loaded === state ? { ...loaded, market: { ...loaded.market } } : loaded;
       const commit = result => {
         if (result === false) return false;
         draft.time = elapsed(draft.time, Date.now());
         settleLegacyClickBoost(draft);
-        draft.savedAt = Math.max(draft.savedAt, draft.market.at, draft.alphaClickTimes.at(-1) ?? 0, Date.now());
+        draft.savedAt = Math.max(draft.savedAt, draft.market.at, draft.alphaClickTimes[draft.alphaClickTimes.length-1] ?? 0, Date.now());
         const market = draft.market;
         const outsideAlpha = market.inRealm || market.inBetaRealm ? null : economy.balance(BigInt(draft.manual), market, draft.savedAt);
         economy.recordHoldings(market, outsideAlpha);
@@ -412,7 +431,9 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
       return result;
     };
     if (!disk || !navigator.locks) return localEdit();
-    return navigator.locks.request(key, apply).catch(error => {
+    const lock = availableOnly ? navigator.locks.request(key, { ifAvailable: true }, held => held ? apply() : false)
+      : navigator.locks.request(key, apply);
+    return lock.catch(error => {
       if (error.name !== "SecurityError" && error.name !== "NotSupportedError") throw error;
       return localEdit();
     });
@@ -425,6 +446,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
     if (recoveryMode || !economy.hasDeltaAutomation(s.market)) return change(s);
     const manual = BigInt(s.manual);
     return runAutomation(economy.betaAutomationSteps(manual, s.market, s.market.at, now)).then(market => {
+      if (market === null) return false;
       s.market = market;
       return change(s);
     });
@@ -444,13 +466,16 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
     const restoration = edit(async s => {
       const previous = s.market;
       if (until <= previous.at) return;
+      if (document.hidden && !recoveryMode) return false;
       // A checkpoint can be newer than the production and purchases it contains.
       const manual = BigInt(s.manual);
       const replayFrom = Math.max(previous.at, previous.realmOpensAt);
       const from = gapStart < until ? Math.max(replayFrom, gapStart) : replayFrom;
       const beforeGap = !recoveryMode && from > replayFrom ?
         await runAutomation(economy.betaAutomationSteps(manual, previous, replayFrom, from - 1)) : previous;
+      if (beforeGap === null) return false;
       const afterPurchases = recoveryMode ? beforeGap : await runAutomation(economy.betaAutomationSteps(manual, beforeGap, from, until));
+      if (afterPurchases === null) return false;
       const settled = economy.settleProduction(afterPurchases, until, manual);
       if (settled.earned === previous.earned && afterPurchases === previous) return;
       s.market = settled;
@@ -458,7 +483,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
       const beta = settled.beta - beforeGap.beta;
       const spent = BigInt(settled.spent) - BigInt(beforeGap.spent);
       if (until - from >= 1000 && (alpha > 0n || beta > 0)) report = { elapsed: until - from, alpha, beta, spent, flow: economy.continuousBeta(settled), autoLevels: economy.expansionUnlocked(settled) && settled.gammaExpansion > 0 };
-    });
+    }, false, false, recoveryMode);
     return Promise.resolve(restoration).then(() => { if (report) showOffline?.(report); });
   }
 
@@ -467,10 +492,16 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
     try {
       const market = state.market;
       const now = Date.now();
-      if (!document.hidden && economy.hasDeltaAutomation(market) && now - market.at >= (economy.continuousBeta(market) ? 100 : 1000)) {
+      if (document.hidden || now < market.realmOpensAt) return;
+      const quoteGamma = economy.autoGammaActive(market) ? economy.quoteGamma(market, now) : null;
+      const gammaReady = quoteGamma !== null && market.beta >= quoteGamma.price;
+      const deltaReady = economy.hasDeltaAutomation(market) && now - market.at >= (economy.continuousBeta(market) ? 100 : 1000);
+      if (gammaReady || deltaReady) {
         await edit(async s => {
+          if (document.hidden) return false;
           const manual = BigInt(s.manual);
           const replayed = await runAutomation(economy.betaAutomationSteps(manual, s.market, Math.max(s.market.at, s.market.realmOpensAt), now));
+          if (replayed === null) return false;
           s.market = replayed === s.market ? economy.settleProduction(replayed, now, manual) : replayed;
         });
         return;
@@ -489,7 +520,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
         const instant = Date.now();
         const from = Math.max(s.market.at, s.market.realmOpensAt);
         const next = await runAutomation(economy.betaAutomationSteps(BigInt(s.manual), s.market, from, instant));
-        if (next === s.market) return false;
+        if (next === null || next === s.market) return false;
         s.market = next;
         return true;
       }, true);
@@ -508,6 +539,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
   let hiddenAt = document.hidden ? Date.now() : null;
   document.addEventListener("visibilitychange", () => {
     if (document.hidden) {
+      interruptReplay();
       hiddenAt = Date.now();
       const closing = hiddenAt;
       const start = visibleFrom;
@@ -522,24 +554,33 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
     }
   });
   window.addEventListener("pagehide", () => {
+    interruptReplay();
     try { checkpoint(); disk?.setItem(closeTimeKey, String(Date.now())); } catch { /* The last checkpoint is still usable. */ }
   });
   window.addEventListener("pageshow", event => { if (event.persisted) restoreOffline(); });
   setInterval(checkpoint, 60000);
   if (!recoveryMode) setTimeout(autoBuyBeta, 100);
-  function refresh() {
+  let lastFrame = -Infinity;
+  function refresh(frameTime) {
     const stickyActive = state.market.stickyAlphaAt !== null;
-    if (!document.hidden && (state.market.beta || state.market.alphaAutomation || stickyActive || !document.getElementById("achievement-view").hidden)) paint(stickyActive);
+    if (!document.hidden && frameTime - lastFrame >= 100 && (state.market.beta || state.market.alphaAutomation || stickyActive || !document.getElementById("achievement-view").hidden)) {
+      lastFrame = frameTime;
+      paint(stickyActive);
+    }
     requestAnimationFrame(refresh);
   }
   requestAnimationFrame(refresh);
 
   return {
     ready,
-    increment() {
-      return act(s => {
+    async increment() {
+      if (state.market.inBetaRealm || state.market.stickyAlphaAt !== null || pendingClicks >= alphaClicksPerSecond) return false;
+      const arrival = Date.now();
+      if (state.alphaClickTimes.filter(time => time > arrival - alphaClickIntervalMs).length >= alphaClicksPerSecond) return false;
+      pendingClicks++;
+      try { return await act(async s => {
         if (s.market.inBetaRealm || s.market.stickyAlphaAt !== null) return false;
-        const now = Math.max(Date.now(), s.alphaClickTimes.at(-1) ?? 0);
+        const now = Math.max(Date.now(), s.alphaClickTimes[s.alphaClickTimes.length-1] ?? 0);
         const recent = s.alphaClickTimes.filter(time => time > now - alphaClickIntervalMs);
         if (recent.length >= alphaClicksPerSecond) return false;
         const manual = BigInt(s.manual);
@@ -549,10 +590,14 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
         }
         const earned = economy.currentClickYield(s.market, manual + BigInt(s.market.earned) - BigInt(s.market.spent));
         s.manual = String(manual + earned);
-        if (!recoveryMode && economy.continuousBeta(s.market)) s.market = economy.advanceDelta(BigInt(s.manual), s.market, now, earned);
+        if (!recoveryMode && economy.continuousBeta(s.market)) {
+          const market = await runAutomation(economy.deltaAutomationSteps(BigInt(s.manual), s.market, now, earned));
+          if (market === null) return false;
+          s.market = market;
+        }
         s.alphaClickTimes = [...recent, now];
         return earned;
-      }, true);
+      }, true); } finally { pendingClicks--; }
     },
     setStickyAlpha(active) {
       return act(s => {
@@ -583,11 +628,12 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
       });
     },
     toggleBetaAutomation() {
-      return act(s => {
+      return act(async s => {
         if (!economy.canUseBetaAutomation(s.market)) return false;
         const now = Date.now();
         const manual = BigInt(s.manual);
-        const replayed = economy.replayBetaAutomation(manual, s.market, s.market.at, now);
+        const replayed = recoveryMode ? s.market : await runAutomation(economy.betaAutomationSteps(manual, s.market, s.market.at, now));
+        if (replayed === null) return false;
         s.market = economy.settleProduction(replayed, now, manual);
         s.market.betaAutoEnabled = !s.market.betaAutoEnabled;
       });
