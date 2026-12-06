@@ -633,10 +633,14 @@ const AlchemyEconomy = {
         const postTree = Math.max(0, gamma - 20);
         const mastery = market.alchemyBetaMax ? 10 * postTree ** 2 * (1 + postTree / 15) /
           [1, 1.25, 3, 15][tier] + 3 * late ** 3 : 0;
+        // After the first beta-max, increase the growth above the 13th gate smoothly.
+        const treeGrowth = market.alchemyBetaMax ? 0.65 * excess / (excess + 12) : 0;
         const discovery = market.alchemyBetaMax ? Math.max(0, gamma + 1 - Math.max(26, market.alchemyAlphaMax)) : 0;
         const pressure = 1 + (discovery / (10 + 4 * tier)) ** 1.45;
-        return BigInt(Math.ceil((Number(base) / relief + softened * (growth + softened) / discount +
-          late * (growth + 2 * softened) / discount + late * late + mastery) * pressure));
+        const start = Number(base) / relief;
+        const price = start + softened * (growth + softened) / discount +
+          late * (growth + 2 * softened) / discount + late * late + mastery;
+        return BigInt(Math.ceil((price + (price - start) * treeGrowth) * pressure));
       }
       if (!market.inRealm && gamma > 168 && market.deltaUpgrades?.includes("outside3")) {
         const count = this.regionUpgradeCount(market, "outside");

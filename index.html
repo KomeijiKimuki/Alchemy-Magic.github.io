@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'self' 'sha256-qgp8QmEi7Nh1xFNFnGUJLfP5dtoClIQdupjD1pOCHoA='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'self' 'sha256-ipLeD7JSylMM3aZWGR45+Kw76GHc2HxbjeYezd9wHyU='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#18161c">
   <meta name="description" content="点击炼金符印或按数字键 1，收集魔法因子α。">
@@ -132,7 +132,7 @@
     window.addEventListener("alchemy:ready", () => { ready = true; revealGame(); }, { once: true });
     window.addEventListener("alchemy:startup-error", event => failed("进度初始化失败：" + (event.detail || "未知错误")), { once: true });
     theme.rel = "stylesheet";
-    theme.href = "./alchemy.css?asset=c4f1b1b82433";
+    theme.href = "./alchemy.css?asset=f942101c769c";
     theme.onload = () => { styled = true; revealGame(); };
     theme.onerror = () => failed("样式加载失败：alchemy.css");
     if (document.getElementById("embedded-theme")) {
@@ -141,7 +141,7 @@
   })();
 </script>
   <div class="backdrop" aria-hidden="true">
-    <img data-src="./starfield.png?asset=c4f1b1b82433" decoding="async" fetchpriority="low" alt="" draggable="false">
+    <img data-src="./starfield.png?asset=f942101c769c" decoding="async" fetchpriority="low" alt="" draggable="false">
   </div>
 
   <div class="game" hidden>
@@ -492,9 +492,9 @@
       <dd class="resource-total">0</dd>
     </div>
   </template>
-  <script defer src="./economy.js?asset=c4f1b1b82433"></script>
-  <script defer src="./progress.js?asset=c4f1b1b82433"></script>
-  <script defer src="./realm-ui.js?asset=c4f1b1b82433"></script>
-  <script defer src="./alchemy.js?asset=c4f1b1b82433"></script>
+  <script defer src="./economy.js?asset=f942101c769c"></script>
+  <script defer src="./progress.js?asset=f942101c769c"></script>
+  <script defer src="./realm-ui.js?asset=f942101c769c"></script>
+  <script defer src="./alchemy.js?asset=f942101c769c"></script>
 </body>
 </html>

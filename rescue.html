@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'sha256-bUYBftPHZbFEokn+E5KvJjkk4gcI0fKVDgC9luzHCtk=' 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'sha256-T7uGtKSO4RepSdlf9iTkmexehncuId0Y8dWRcP3WZzs=' 'sha256-5tL9Xv/9LRkO7UwVJrDwmmya000dcWzu5Pv4PFqU2tQ=' 'sha256-c3ic3E2cv7f+VwZasa8lhKv3zAFE34drrixA3OWOaPU=' 'sha256-eHtfRe5CuEJBR4oHZh1NJIhqbS3MAYoUuYkqQWpbju8=' 'self' 'sha256-qgp8QmEi7Nh1xFNFnGUJLfP5dtoClIQdupjD1pOCHoA='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'sha256-bUYBftPHZbFEokn+E5KvJjkk4gcI0fKVDgC9luzHCtk=' 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'sha256-T7uGtKSO4RepSdlf9iTkmexehncuId0Y8dWRcP3WZzs=' 'sha256-5tL9Xv/9LRkO7UwVJrDwmmya000dcWzu5Pv4PFqU2tQ=' 'sha256-c3ic3E2cv7f+VwZasa8lhKv3zAFE34drrixA3OWOaPU=' 'sha256-tzcKK8r/B4S0TIzWkMdUvyJauouMgmQ9cxFbTxz743s=' 'self' 'sha256-ipLeD7JSylMM3aZWGR45+Kw76GHc2HxbjeYezd9wHyU='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#18161c">
   <meta name="description" content="点击炼金符印或按数字键 1，收集魔法因子α。">
@@ -1227,7 +1227,7 @@ kbd {
     window.addEventListener("alchemy:ready", () => { ready = true; revealGame(); }, { once: true });
     window.addEventListener("alchemy:startup-error", event => failed("进度初始化失败：" + (event.detail || "未知错误")), { once: true });
     theme.rel = "stylesheet";
-    theme.href = "./alchemy.css?asset=c4f1b1b82433";
+    theme.href = "./alchemy.css?asset=f942101c769c";
     theme.onload = () => { styled = true; revealGame(); };
     theme.onerror = () => failed("样式加载失败：alchemy.css");
     if (document.getElementById("embedded-theme")) {
@@ -1236,7 +1236,7 @@ kbd {
   })();
 </script>
   <div class="backdrop" aria-hidden="true">
-    <img data-src="./starfield.png?asset=c4f1b1b82433" decoding="async" fetchpriority="low" alt="" draggable="false">
+    <img data-src="./starfield.png?asset=f942101c769c" decoding="async" fetchpriority="low" alt="" draggable="false">
   </div>
 
   <div class="game" hidden>
@@ -2222,10 +2222,14 @@ const AlchemyEconomy = {
         const postTree = Math.max(0, gamma - 20);
         const mastery = market.alchemyBetaMax ? 10 * postTree ** 2 * (1 + postTree / 15) /
           [1, 1.25, 3, 15][tier] + 3 * late ** 3 : 0;
+        // After the first beta-max, increase the growth above the 13th gate smoothly.
+        const treeGrowth = market.alchemyBetaMax ? 0.65 * excess / (excess + 12) : 0;
         const discovery = market.alchemyBetaMax ? Math.max(0, gamma + 1 - Math.max(26, market.alchemyAlphaMax)) : 0;
         const pressure = 1 + (discovery / (10 + 4 * tier)) ** 1.45;
-        return BigInt(Math.ceil((Number(base) / relief + softened * (growth + softened) / discount +
-          late * (growth + 2 * softened) / discount + late * late + mastery) * pressure));
+        const start = Number(base) / relief;
+        const price = start + softened * (growth + softened) / discount +
+          late * (growth + 2 * softened) / discount + late * late + mastery;
+        return BigInt(Math.ceil((price + (price - start) * treeGrowth) * pressure));
       }
       if (!market.inRealm && gamma > 168 && market.deltaUpgrades?.includes("outside3")) {
         const count = this.regionUpgradeCount(market, "outside");
