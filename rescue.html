@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'sha256-synjFu+D1HWWQaSLtdneZjY63gIqY3bacgIO1dT4zB8=' 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'sha256-5dVOnvZBGRIEZchX1YjwAdFHUieu7ISNN6E9BFXMvmg=' 'sha256-jtEy5QNxIn3nX+IuuH4DF4B80mMTXHTzYaKKk1MG4Yg=' 'sha256-KpKdflkA4t4trGwckbjpqMRXjOkhSjg2ByKApVDePWM=' 'sha256-NEfJ7ks4QKuRMtI+ldV8KPn4hwfqVnGqUSUO/0cyXn8=' 'self' 'sha256-QGwtKfUtU+PVPtjDz5mkp7i1cuoeNP0MW/Qbz/VnFUQ='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'sha256-l5GIyZU//UXlDuRAmYF5ESk/9V+SwDT6As/jB+5K5R0=' 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'sha256-2D7jWQCw/QM/jbEjIf1YSHD1qJMqElcm83T05hvfiHY=' 'sha256-jtEy5QNxIn3nX+IuuH4DF4B80mMTXHTzYaKKk1MG4Yg=' 'sha256-KpKdflkA4t4trGwckbjpqMRXjOkhSjg2ByKApVDePWM=' 'sha256-NEfJ7ks4QKuRMtI+ldV8KPn4hwfqVnGqUSUO/0cyXn8=' 'self' 'sha256-SUfSW5UOpNJKAviXmQNGMYiAEI42aWzHRMh/uf4tE6o='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#18161c">
   <meta name="description" content="点击炼金符印或按数字键 1，收集魔法因子α。">
@@ -841,6 +841,9 @@ kbd {
 .delta-domain::after { border-radius:50%; transform:none }
 .delta-domain .upgrade-card,.delta-domain h4 { position:relative }
 .domain-alpha { --band-accent:#eeafa0 }.domain-beta { --band-accent:#caa5ee }
+#region-count-rule { margin:.8rem 0; color:#c9c0d2; font-size:.86rem; line-height:1.6; }
+.region-count { margin-inline-start:auto; white-space:nowrap; font:400 .8rem/1.5 var(--sans, sans-serif); font-variant-numeric:tabular-nums; }
+.delta-domain:not(.domain-special) h4 { flex-wrap:wrap; gap:.25rem .5rem; }
 .delta-domain h4 { display:flex; align-items:center; gap:.6rem; color:var(--band-accent); font:600 1rem var(--serif); margin:0 }
 .delta-domain h4 i { display:grid; place-items:center; width:2rem; height:2rem; border:1px solid currentColor; border-radius:50%; font:italic 1.4rem var(--glyph) }
 .delta-domain .upgrade-card { width:100%; min-height:7rem }
@@ -1326,7 +1329,7 @@ kbd {
     window.addEventListener("alchemy:ready", () => { ready = true; revealGame(); }, { once: true });
     window.addEventListener("alchemy:startup-error", event => failed("进度初始化失败：" + (event.detail || "未知错误")), { once: true });
     theme.rel = "stylesheet";
-    theme.href = "./alchemy.css?asset=8a9f3ea12324";
+    theme.href = "./alchemy.css?asset=babbf3cd7114";
     theme.onload = () => { styled = true; revealGame(); };
     theme.onerror = () => failed("样式加载失败：alchemy.css");
     if (document.getElementById("embedded-theme")) {
@@ -1335,7 +1338,7 @@ kbd {
   })();
 </script>
   <div class="backdrop" aria-hidden="true">
-    <img data-src="./starfield.png?asset=8a9f3ea12324" decoding="async" fetchpriority="low" alt="" draggable="false">
+    <img data-src="./starfield.png?asset=babbf3cd7114" decoding="async" fetchpriority="low" alt="" draggable="false">
   </div>
 
   <div class="game" hidden>
@@ -1509,7 +1512,8 @@ kbd {
         <section id="delta-panel" hidden aria-labelledby="delta-heading">
           <header class="delta-header"><div><h3 id="delta-heading">δ 因子升级</h3><p>魔法因子 δ <strong id="delta-balance" title="可用 δ（总 δ）">0（0）</strong> <span id="charge-counts"></span></p></div><button type="button" class="return-button" id="delta-reset">重置δ升级</button></header>
           <section id="omega-stats" aria-label="Ω 统计" hidden><h4>Ω <strong id="omega-total">0</strong></h4><dl><div id="omega-row-1" hidden><dt>Ω<sub>1</sub></dt><dd id="omega-effect-1">无</dd></div><div id="omega-row-2" hidden><dt>Ω<sub>2</sub></dt><dd id="omega-effect-2">无</dd></div><div id="omega-row-3" hidden><dt>Ω<sub>3</sub></dt><dd id="omega-effect-3">无</dd></div></dl></section>
-          <div class="delta-domains"><section class="delta-domain domain-outside"><h4><i aria-hidden="true">✧</i>秘境外</h4><button type="button" class="upgrade-card" data-delta="outside"><strong>Em-1-1</strong><span>α、β、γ 炼金术各解锁一项升级。</span><span class="upgrade-status"></span></button>
+          <p id="region-count-rule" hidden>本区 Ω 升级每级计 1 项。<span id="region-charge-rule" hidden>同一升级无论充能几次，都只计 1 项。</span></p>
+          <div class="delta-domains"><section class="delta-domain domain-outside"><h4><i aria-hidden="true">✧</i>秘境外<span class="region-count" id="outside-upgrade-count"></span></h4><button type="button" class="upgrade-card" data-delta="outside"><strong>Em-1-1</strong><span>α、β、γ 炼金术各解锁一项升级。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="outside2"><strong>Em-1-2</strong><span>平缓 β 价格涨幅。启用 AL26 时提高 β 凝聚速度。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="outsideBetaIncome"><strong>Em-1-3</strong><span>根据秘境外最高 β 持有量，提高 β 秘境内 α 获取速度。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="outside3"><strong>Em-1-4</strong><span>根据本区域已购升级数，削弱 γ 价格软上限。</span><span class="upgrade-status"></span></button>
@@ -1517,7 +1521,7 @@ kbd {
             <button type="button" class="upgrade-card" data-delta="outside6" hidden><strong>Em-1-6</strong><span>根据 β 注能次数提升 AL23 上限，加强其降价与 AL26 凝聚效果。可作用于 α 秘境。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="outside7" hidden><strong>Em-1-7</strong><span>根据 α 注能次数，增强 AL13 的价格折扣。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="outsideOmega" hidden><i class="omega-mark" aria-hidden="true">Ω</i><strong>Ω1</strong><span>获得 1 Ω。</span><span class="upgrade-status"></span></button></section>
-          <section class="delta-domain domain-alpha"><h4><i aria-hidden="true">α</i>炼金秘境 α</h4><button type="button" class="upgrade-card" data-delta="alpha"><strong>Em-2-1</strong><span>根据持有的炼金因子 α，削弱秘境内 γ 价格软上限。</span><span class="upgrade-status"></span></button>
+          <section class="delta-domain domain-alpha"><h4><i aria-hidden="true">α</i>炼金秘境 α<span class="region-count" id="alpha-upgrade-count"></span></h4><button type="button" class="upgrade-card" data-delta="alpha"><strong>Em-2-1</strong><span>根据持有的炼金因子 α，削弱秘境内 γ 价格软上限。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alpha2"><strong>Em-2-2</strong><span>炼金 α 收益 ×2。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alpha3"><strong>Em-2-3</strong><span>根据炼金因子 α 数量，提高本秘境内 αmax 的效果。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alpha4"><strong>Em-2-4</strong><span>根据本区域已购升级数，大幅削弱资源衰减速度指数。</span><span class="upgrade-status"></span></button>
@@ -1525,7 +1529,7 @@ kbd {
             <button type="button" class="upgrade-card" data-delta="alpha6" hidden><strong>Em-2-6</strong><span>在 α 秘境完全解禁 AL25。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alpha7" hidden><strong>Em-2-7</strong><span>本秘境内按炼金因子 α 数量生效的升级，改用历史最高持有量。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alphaOmega" hidden><i class="omega-mark" aria-hidden="true">Ω</i><strong>Ω2</strong><span>获得 1 Ω。</span><span class="upgrade-status"></span></button></section>
-          <section class="delta-domain domain-beta"><h4><i aria-hidden="true">β</i>炼金秘境 β</h4><button type="button" class="upgrade-card" data-delta="beta"><strong>Em-3-1</strong><span>本区每项升级 +1 β。</span><span class="upgrade-status"></span></button>
+          <section class="delta-domain domain-beta"><h4><i aria-hidden="true">β</i>炼金秘境 β<span class="region-count" id="beta-upgrade-count"></span></h4><button type="button" class="upgrade-card" data-delta="beta"><strong>Em-3-1</strong><span>本区每项升级 +1 β。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="betaAutoAlpha"><strong>Em-3-2</strong><span>AL11 在 β 秘境以 1% 等级结算自动 α 收益。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="beta2"><strong>Em-3-3</strong><span>解禁本秘境内炼金因子 αmax 的效果。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="beta3"><strong>Em-3-4</strong><span>每持有 1 个未花费的 δ，Em-3-1 每项升级额外增加 1 β。</span><span class="upgrade-status"></span></button>
@@ -5149,6 +5153,12 @@ function renderDelta(m, nanos) {
       : "注能基础倍率为 13 倍，获得 Ω 后可降低。";
   }
   byId("omega-domain").hidden = !m.charges.beta;
+  byId("region-count-rule").hidden = !m.charges.beta;
+  byId("region-charge-rule").hidden = !m.alchemyBetaMax;
+  for (const region of ["outside", "alpha", "beta"]) {
+    const count = AlchemyEconomy.regionUpgradeCount(m, region);
+    byId(region + "-upgrade-count").textContent = "已购 " + count + " 项";
+  }
   const {alpha,beta,gamma} = m.charges;
   renderResourceTotal(byId("charge-counts"),"注能次数　α "+alpha+"　β "+beta+"　γ "+gamma+"　合计 "+(alpha+beta+gamma));
   for (const button of document.querySelectorAll("[data-delta]")) {

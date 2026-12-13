@@ -789,6 +789,9 @@ kbd {
 .delta-domain::after { border-radius:50%; transform:none }
 .delta-domain .upgrade-card,.delta-domain h4 { position:relative }
 .domain-alpha { --band-accent:#eeafa0 }.domain-beta { --band-accent:#caa5ee }
+#region-count-rule { margin:.8rem 0; color:#c9c0d2; font-size:.86rem; line-height:1.6; }
+.region-count { margin-inline-start:auto; white-space:nowrap; font:400 .8rem/1.5 var(--sans, sans-serif); font-variant-numeric:tabular-nums; }
+.delta-domain:not(.domain-special) h4 { flex-wrap:wrap; gap:.25rem .5rem; }
 .delta-domain h4 { display:flex; align-items:center; gap:.6rem; color:var(--band-accent); font:600 1rem var(--serif); margin:0 }
 .delta-domain h4 i { display:grid; place-items:center; width:2rem; height:2rem; border:1px solid currentColor; border-radius:50%; font:italic 1.4rem var(--glyph) }
 .delta-domain .upgrade-card { width:100%; min-height:7rem }

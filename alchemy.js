@@ -464,6 +464,12 @@ function renderDelta(m, nanos) {
       : "注能基础倍率为 13 倍，获得 Ω 后可降低。";
   }
   byId("omega-domain").hidden = !m.charges.beta;
+  byId("region-count-rule").hidden = !m.charges.beta;
+  byId("region-charge-rule").hidden = !m.alchemyBetaMax;
+  for (const region of ["outside", "alpha", "beta"]) {
+    const count = AlchemyEconomy.regionUpgradeCount(m, region);
+    byId(region + "-upgrade-count").textContent = "已购 " + count + " 项";
+  }
   const {alpha,beta,gamma} = m.charges;
   renderResourceTotal(byId("charge-counts"),"注能次数　α "+alpha+"　β "+beta+"　γ "+gamma+"　合计 "+(alpha+beta+gamma));
   for (const button of document.querySelectorAll("[data-delta]")) {
