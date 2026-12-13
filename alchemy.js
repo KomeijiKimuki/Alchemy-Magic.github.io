@@ -114,12 +114,12 @@ const ENCHANT_DESC = {
   outside: ["AL16 作用于所有区域", "AL26 作用于所有区域", "AL36 作用于所有区域"],
   outside2: ["β 价格平滑增强", "β 价格平滑进一步增强", "β 涨幅按总注能次数削弱"],
   outsideBetaIncome: ["β 记录阈值降为 80 万", "降为 55 万", "降为 30 万"],
-  outside3: ["γ 价格软上限增强", "进一步增强", "达到最强"],
+  outside3: ["γ 涨幅进一步降低", "γ 涨幅再降低", "大幅降低 γ 涨幅"],
   outside4: ["αmax 加成增强", "进一步增强", "达到最强"],
   outside6: ["强化 AL23 的效果和等级上限", "进一步强化", "再次强化"],
   outside7: ["AL13 折扣增强", "进一步增强", "达到最强"],
   alpha: ["α 秘境 γ 减免增强", "进一步增强", "达到最强"],
-  alpha2: ["α 收益再 ×3", "再 ×4", "再 ×5"],
+  alpha2: ["炼金 α 收益 ×6", "炼金 α 收益 ×24", "βmax 提升炼金 α 收益"],
   alpha3: ["α 秘境 αmax 增强", "进一步增强", "达到最强"],
   alpha4: ["β 价格不再随 α 增长", "α 秘境不再衰减", "改为负衰减"],
   alpha5: ["AL11/12 秘境效果增强", "进一步增强", "达到最强"],
@@ -133,14 +133,25 @@ const ENCHANT_DESC = {
   beta6: ["β 起价降低", "进一步降低", "β 价格软上限延后"],
   beta7: ["β 秘境 AL12 基数提高", "少许提高", "提高"],
 };
-function syncEnchantDescription(button, id, level, enchantLevel) {
+function syncEnchantDescription(button, id, level, enchantLevel, m) {
   const desc = button.querySelector("span:not(.upgrade-status):not(.enchant-dots)");
   if (!desc) return;
   if (button.dataset.baseDesc === undefined) button.dataset.baseDesc = desc.textContent;
   const active = Math.min(3, Math.max(0, level - 1), enchantLevel);
   const tiers = ENCHANT_DESC[id] || [];
-  const suffix = active ? "｜附魔：" + tiers.slice(0, active).map((text, index) => (index + 1) + "." + text).join("；") : "";
-  const next = button.dataset.baseDesc + suffix;
+  const cumulative = ["outside", "outside2", "alpha6", "beta6"].includes(id);
+  const effect = cumulative ? tiers.slice(0, active).join("、") : tiers[active - 1];
+  let next = button.dataset.baseDesc;
+  if (active && id === "alpha2") next = active === 3 ?
+    "炼金 α ×24，倍率每分钟 +" + factorCount(AlchemyEconomy.enchantedAlphaMultiplier(m)) + "，4 分钟后放缓。" :
+    "炼金 α 收益 ×" + factorCount(AlchemyEconomy.alphaRealmMultiplier(m));
+  else if (active && id === "beta") next = "本区每项升级 +" + (active === 1 ? 2 : 3) + " β" + (active === 3 ? "，享受 γ 批量加成。" : "。");
+  else if (active && id === "beta3") next = "按" + (active === 3 ? "总" : "剩余") + " δ ×" + (active === 1 ? 2 : 3) + " 加成 Em-3-1。";
+  else if (active && id === "alpha4") next = ["", "α 不再抬高 β 价格，减缓衰减。", "取消 α 加价与收益衰减。", "取消 α 加价，收益随挂机时间增长。"][active];
+  else if (active && id === "alpha7") next = "按炼金 α 最高持有量 ×" + [1,1.5,2,3][active] + " 生效。";
+  else if (active && id === "betaAutoAlpha") next = "AL11 按 " + [1,5,10,20][active] + "% 等级自动收集 α。";
+  else if (active && id === "outsideBetaIncome") next = "秘境外每 " + [100,80,55,30][active] + " 万 β 纪录提供 1 倍 β 秘境 α 收益。";
+  else if (active) next += " " + effect;
   if (desc.textContent !== next) desc.textContent = next;
 }
 const realmUI = createRealmUI();
@@ -273,6 +284,7 @@ function setView(view) {
   magicNav.setAttribute("aria-expanded", String(view === "magic"));
   alchemyNav.setAttribute("aria-expanded", String(view === "alchemy"));
   nav.setAttribute("aria-expanded", String(view === "achievements"));
+  if (view === "achievements") store.refreshStats();
 }
 magicNav.addEventListener("click", () => setView("magic"));
 alchemyNav.addEventListener("click", () => setView("alchemy"));
@@ -320,6 +332,7 @@ function renderResourceTotal(total, formatted) {
 
 const formattedUpgradeCosts = new Map();
 function renderAlchemy(nanos) {
+  byId("late-expansion").hidden = !market.alchemyBetaMax;
   const expansionSource = byId("gamma-expansion-source");
   const source = market.deltaUpgrades.includes("alpha5") && AlchemyEconomy.expansionUnlocked(market) ? "秘境外最高 γ 持有量" : "γ";
   if (expansionSource.textContent !== source) expansionSource.textContent = source;
@@ -427,7 +440,7 @@ function renderDelta(m, nanos) {
     renderResourceTotal(button.lastElementChild, factorCount(held) + " / " + factorCount(cap) + " · +" + AlchemyEconomy.chargeRewards[kind] + " δ");
   }
   if (!m.deltaSeen) return;
-  const cardState = [m.delta, m.charges.alpha, m.charges.beta, m.charges.gamma,
+  const cardState = [m.delta, m.alchemyBetaMax, m.alphaUpgradeDiscount, m.peakOutsideGamma, m.gammaExpansion, m.charges.alpha, m.charges.beta, m.charges.gamma,
     m.deltaUpgrades.join(","), JSON.stringify(m.enchants)].join("/");
   if (lastDeltaCards === cardState) {
     if (!byId("delta-panel").hidden) alignDeltaCards();
@@ -473,10 +486,10 @@ function renderDelta(m, nanos) {
     const owned = level > 0 && cost === null;
     button.disabled = owned || cost === null || m.delta < cost;
     const extra = level > 0 && cost !== null;
-    const canEnchantMore = level > 0 && cost === null && enchantLevel < 3 && AlchemyEconomy.enchantForDelta(id);
+
     renderResourceTotal(button.querySelector(".upgrade-status"), (id.endsWith("Omega") ? level+" / 13 级 · " : "")
-      + (extra ? "再附魔 " + cost + " δ" : owned ? (canEnchantMore ? "已购满 · 升附魔可再买" : "已购买") : cost === null ? "价格待定" : cost + " δ"));
-    syncEnchantDescription(button, id, level, enchantLevel);
+      + (extra ? "激活 " + cost + " δ" : owned ? "已购买" : cost === null ? "价格待定" : cost + " δ"));
+    syncEnchantDescription(button, id, level, enchantLevel, m);
     button.title = level > 0 ? "已购买 " + level + " 次 · 附魔 " + Math.min(enchantLevel, level-1) + " / 3" : "";
   }
   alignDeltaCards();
@@ -507,6 +520,7 @@ function alignDeltaCards() {
   });
 }
 function renderAmount(value, clicked, quote, nanos, time) {
+  if (quote.inRealm && quote.alphaAccrualAt != null) realmUI.renderReward(quote);
   if (time && activeView === "achievements") {
     renderResourceTotal(byId("time-total"), playDuration(time.total));
     renderResourceTotal(byId("time-visible"), playDuration(time.visible));
@@ -584,7 +598,7 @@ function renderAmount(value, clicked, quote, nanos, time) {
   painted = true;
   lastAffordable = affordable;
   const previous = completed;
-  const realmDisplayChanged = realmChanged || quote.gamma !== market.gamma || quote.peakGamma !== market.peakGamma ||
+  const realmDisplayChanged = realmChanged || quote.alphaUpgradeDiscount !== market.alphaUpgradeDiscount || quote.gamma !== market.gamma || quote.peakGamma !== market.peakGamma ||
     (alpha >= AlchemyEconomy.realmUnlockCost / AlchemyEconomy.scale) !== (nanos >= AlchemyEconomy.realmUnlockCost);
   market = quote;
   alpha = value;
@@ -962,3 +976,4 @@ if (pagesLoading) {
     }
   );
 }
+

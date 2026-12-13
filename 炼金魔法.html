@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'self' 'sha256-18O0pUgQxsDKw6rKTQ8Dv1btc9sgiGRY8D/D6v69kIQ='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'self' 'sha256-QGwtKfUtU+PVPtjDz5mkp7i1cuoeNP0MW/Qbz/VnFUQ='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#18161c">
   <meta name="description" content="点击炼金符印或按数字键 1，收集魔法因子α。">
@@ -132,7 +132,7 @@
     window.addEventListener("alchemy:ready", () => { ready = true; revealGame(); }, { once: true });
     window.addEventListener("alchemy:startup-error", event => failed("进度初始化失败：" + (event.detail || "未知错误")), { once: true });
     theme.rel = "stylesheet";
-    theme.href = "./alchemy.css?asset=37a6dc33ac2d";
+    theme.href = "./alchemy.css?asset=8a9f3ea12324";
     theme.onload = () => { styled = true; revealGame(); };
     theme.onerror = () => failed("样式加载失败：alchemy.css");
     if (document.getElementById("embedded-theme")) {
@@ -141,7 +141,7 @@
   })();
 </script>
   <div class="backdrop" aria-hidden="true">
-    <img data-src="./starfield.png?asset=37a6dc33ac2d" decoding="async" fetchpriority="low" alt="" draggable="false">
+    <img data-src="./starfield.png?asset=8a9f3ea12324" decoding="async" fetchpriority="low" alt="" draggable="false">
   </div>
 
   <div class="game" hidden>
@@ -265,7 +265,7 @@
               <strong><span class="al-code">AL21</span> 保留 β</strong><span>每次 γ 重置后保留 1 β</span><span class="upgrade-status"></span>
             </button>
             <button id="upgrade-betaAutomation" class="upgrade-card" type="button">
-              <strong><span class="al-code">AL22</span> 自动购买 β</strong><span>α足够时，自动获取β。</span><span class="upgrade-status"></span>
+              <strong><span class="al-code">AL22</span> 自动购买 β</strong><span>α 足够时自动购买 β。</span><span class="upgrade-status"></span>
             </button>
             <button id="upgrade-betaPriceReduction" class="upgrade-card" type="button">
               <strong><span class="al-code">AL23</span> 降低 β 起价</strong>
@@ -293,8 +293,8 @@
             </button>
             <button id="upgrade-gammaFreeBeta" class="upgrade-card" type="button" disabled>
               <strong><span class="al-code">AL32</span> 免费购买 β</strong>
-              <span>每持有 1 γ，每轮可免费购买 1 笔 β。免费获得的 β 不计入涨价基数。</span>
-              <span>购买 β 炼金升级时自动触发 γ 级重置。</span>
+              <span>每 γ 免费购买 1 次 β，不计入涨价。</span>
+              <span>购买 β 升级触发 γ 级重置。</span>
               <span class="upgrade-status">封锁 · 需购买 AL31</span>
             </button>
             <button id="upgrade-gammaBatchBoost" class="upgrade-card" type="button" disabled>
@@ -308,7 +308,7 @@
             <button id="upgrade-gammaKeepsResources" class="upgrade-card" type="button" data-a4-upgrade hidden disabled>
               <strong><span class="al-code">AL35</span> 保留前置资源</strong><span>购买 γ 时保留资源。</span><span class="upgrade-status"></span>
             </button>
-            <button id="upgrade-gammaExpansion" class="upgrade-card" type="button" hidden><strong><span class="al-code">AL36</span> 扩展炼金术</strong><span>根据 <span id="gamma-expansion-source">γ</span> 提高 AL11、AL12、AL13 的等级上限，并自动购买 AL11、AL12。</span><span class="upgrade-status"></span></button>
+            <button id="upgrade-gammaExpansion" class="upgrade-card" type="button" hidden><strong><span class="al-code">AL36</span> 扩展炼金术</strong><span>根据 <span id="gamma-expansion-source">γ</span> 提高 AL11、AL12、AL13 的等级上限，并自动购买 AL11、AL12。<span id="late-expansion" hidden>缓解千级后的效果衰减。</span></span><span class="upgrade-status"></span></button>
           </div>
         </section>
         </div>
@@ -324,27 +324,44 @@
             <button type="button" class="upgrade-card" data-delta="outside7" hidden><strong>Em-1-7</strong><span>根据 α 注能次数，增强 AL13 的价格折扣。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="outsideOmega" hidden><i class="omega-mark" aria-hidden="true">Ω</i><strong>Ω1</strong><span>获得 1 Ω。</span><span class="upgrade-status"></span></button></section>
           <section class="delta-domain domain-alpha"><h4><i aria-hidden="true">α</i>炼金秘境 α</h4><button type="button" class="upgrade-card" data-delta="alpha"><strong>Em-2-1</strong><span>根据持有的炼金因子 α，削弱秘境内 γ 价格软上限。</span><span class="upgrade-status"></span></button>
-            <button type="button" class="upgrade-card" data-delta="alpha2"><strong>Em-2-2</strong><span>退出秘境时，炼金因子 α 收益 ×2。</span><span class="upgrade-status"></span></button>
+            <button type="button" class="upgrade-card" data-delta="alpha2"><strong>Em-2-2</strong><span>炼金 α 收益 ×2。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alpha3"><strong>Em-2-3</strong><span>根据炼金因子 α 数量，提高本秘境内 αmax 的效果。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alpha4"><strong>Em-2-4</strong><span>根据本区域已购升级数，大幅削弱资源衰减速度指数。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alpha5"><strong>Em-2-5</strong><span>AL36 改按秘境外最高 γ 生效，购买 Em-1-1 后可在 α 秘境解封。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alpha6" hidden><strong>Em-2-6</strong><span>在 α 秘境完全解禁 AL25。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alpha7" hidden><strong>Em-2-7</strong><span>本秘境内按炼金因子 α 数量生效的升级，改用历史最高持有量。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alphaOmega" hidden><i class="omega-mark" aria-hidden="true">Ω</i><strong>Ω2</strong><span>获得 1 Ω。</span><span class="upgrade-status"></span></button></section>
-          <section class="delta-domain domain-beta"><h4><i aria-hidden="true">β</i>炼金秘境 β</h4><button type="button" class="upgrade-card" data-delta="beta"><strong>Em-3-1</strong><span>根据本区域已购升级数，增加 β。</span><span class="upgrade-status"></span></button>
+          <section class="delta-domain domain-beta"><h4><i aria-hidden="true">β</i>炼金秘境 β</h4><button type="button" class="upgrade-card" data-delta="beta"><strong>Em-3-1</strong><span>本区每项升级 +1 β。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="betaAutoAlpha"><strong>Em-3-2</strong><span>AL11 在 β 秘境以 1% 等级结算自动 α 收益。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="beta2"><strong>Em-3-3</strong><span>解禁本秘境内炼金因子 αmax 的效果。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="beta3"><strong>Em-3-4</strong><span>每持有 1 个未花费的 δ，Em-3-1 每项升级额外增加 1 β。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="betaChargeGrant"><strong>Em-3-5</strong><span>根据累计注能次数，获得等量 β。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="beta6" hidden><strong>Em-3-6</strong><span>解禁本秘境的 β 购买权，起价大幅提高。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="beta7" hidden><strong>Em-3-7</strong><span>本秘境内解禁 AL12，降低其每级效果基数。</span><span class="upgrade-status"></span></button>
-            <button type="button" class="upgrade-card" data-delta="betaOmega" hidden><i class="omega-mark" aria-hidden="true">Ω</i><strong>Ω3</strong><span>获得 1 Ω。</span><span class="upgrade-status"></span></button></section><section class="delta-domain domain-special" id="omega-domain" hidden><h4><i>Ω</i>特殊</h4><button type="button" class="upgrade-card" data-delta="omega" hidden><strong>Ω-0</strong><span>解锁三个区域的 Ω 子升级。</span><span class="upgrade-status"></span></button><button type="button" class="upgrade-card" data-delta="omegaOne" hidden><strong>Ω-1</strong><span>为 Ω 提供一个效果，并使 Ω 子升级每级基础价格 +1δ。</span><span class="upgrade-status"></span></button></section></div>
+            <button type="button" class="upgrade-card" data-delta="betaOmega" hidden><i class="omega-mark" aria-hidden="true">Ω</i><strong>Ω3</strong><span>获得 1 Ω。</span><span class="upgrade-status"></span></button></section><section class="delta-domain domain-special" id="omega-domain" hidden><h4><i>Ω</i>特殊</h4><button type="button" class="upgrade-card" data-delta="omega" hidden><strong>Ω-0</strong><span>解锁各区域的 Ω 升级。</span><span class="upgrade-status"></span></button><button type="button" class="upgrade-card" data-delta="omegaOne" hidden><strong>Ω-1</strong><span>Ω 降低注能倍率。重置 Ω 子升级，每级价格 +1δ。</span><span class="upgrade-status"></span></button></section></div>
         </section>
         </div>
         <section id="realm-alchemy" hidden>
-          <nav class="subnav tree-tabs" aria-label="炼金树"><button id="alpha-tree-tab" type="button" aria-pressed="true">α 炼金树</button><button id="enchant-tab" type="button" aria-pressed="false" hidden>β 附魔树</button></nav><div id="enchant-tree" hidden></div><div id="enchant-detail" hidden></div>
+          <nav class="subnav tree-tabs" aria-label="炼金树"><button id="alpha-tree-tab" type="button" aria-pressed="true">α 炼金树</button><button id="enchant-tab" type="button" aria-pressed="false" hidden>β 附魔树</button></nav><p id="enchant-progress" hidden></p><div id="enchant-tree" hidden></div><div id="enchant-detail" hidden></div>
           <div id="tree-viewport" tabindex="0" aria-label="α 炼金树，可拖动或按方向键移动">
             <div id="tree-plane">
+              <svg class="astrolabe" viewBox="-180 -180 360 360" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".65">
+                <defs>
+                  <g id="dial-petal">
+                    <path d="M0-122 Q-34-80 0-41 Q34-80 0-122 M0-90V-57"/>
+                    <path d="M0-101l3 5-3 5-3-5Z" fill="currentColor"/>
+                    <path d="M-4-162L0-172 4-162 0-152Z M0-150v6"/>
+                    <circle cy="-162" r="8"/>
+                  </g>
+                  <g id="dial-triad"><use href="#dial-petal"/><use href="#dial-petal" transform="rotate(30)"/><use href="#dial-petal" transform="rotate(60)"/></g>
+                </defs>
+                <circle r="40"/><circle r="45" stroke-dasharray=".8 3" stroke-width="2"/>
+                <circle r="107"/><circle r="112" stroke-width="3.5" stroke-dasharray=".65 5.214"/>
+                <circle r="125"/><circle r="158"/><circle r="165"/>
+                <circle r="161.5" stroke-width="4" stroke-dasharray=".6 3.628"/>
+                <use href="#dial-triad"/><use href="#dial-triad" transform="rotate(90)"/>
+                <use href="#dial-triad" transform="rotate(180)"/><use href="#dial-triad" transform="rotate(270)"/>
+              </svg>
               <button class="tree-node tree-root" id="tree-root" type="button" data-ss="ss-0" aria-label="ss-0" aria-describedby="tree-detail">α</button>
               <div class="tree-orbit">
                 <svg class="tree-circle" viewBox="-180 -180 360 360" aria-hidden="true">
@@ -385,8 +402,32 @@
 
       <section id="realm-view" aria-labelledby="realm-heading" hidden>
         <h2 id="realm-heading">秘境区域</h2>
-        <div class="realm-stage"><div class="portal-group">
+        <div class="realm-stage">
+          <svg width="0" height="0" class="portal-defs" aria-hidden="true">
+            <defs>
+              <g id="portal-spire" stroke="currentColor" stroke-width=".8" fill="none">
+                <path d="M-68-73Q-18-90 0-141 Q18-90 68-73M-47-89L0-121 47-89M0-147V-93"/>
+                <path fill="currentColor" d="M0-142l4 12-4 12-4-12Z"/>
+                <circle cy="-104" r="4"/><circle cy="-111" r="1.2" fill="currentColor"/>
+              </g>
+              <g id="portal-frame" fill="none" stroke="currentColor" stroke-width=".7">
+                <circle r="98"/><circle r="93"/><circle r="81"/>
+                <circle r="86" stroke-width="6" stroke-dasharray=".8 4.829"/>
+                <use href="#portal-spire"/><use href="#portal-spire" transform="rotate(180)"/>
+                <path d="M-90-38L-116 0-90 38M90-38L116 0 90 38M-130 0h45M85 0h45"/>
+                <path fill="currentColor" d="M-115-5l10 5-10 5-10-5Z M115-5l10 5-10 5-10-5Z"/>
+              </g>
+            </defs>
+          </svg>
+          <div class="portal-group">
           <button type="button" id="realm-portal" class="realm-gate" aria-label="炼金秘境 α" aria-describedby="realm-details">
+            <svg aria-hidden="true" class="portal-ornament" viewBox="-100 -100 200 200">
+              <use href="#portal-frame"/>
+              <g class="portal-dial" stroke="currentColor" fill="none" stroke-width=".8">
+                <path d="M0-77L66.7 38.5H-66.7Z M0 77L-66.7-38.5H66.7Z"/>
+                <circle r="49"/><circle r="72" stroke-dasharray="1 11.565" stroke-width="3"/>
+              </g>
+            </svg>
             <span class="portal-ring" aria-hidden="true"></span>
             <span id="realm-seal" class="portal-lock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
             <span id="realm-glyph" class="portal-alpha" aria-hidden="true" hidden>α</span>
@@ -395,8 +436,8 @@
             <h3>炼金秘境 α</h3>
             <p id="realm-requirement">解锁条件　1e75 α</p>
             <div id="realm-rules" hidden>
-              <p>进入秘境后，重置所有 γ，<span id="realm-al11-rule">禁用 AL11、AL22、AL35</span>。大幅削弱 AL12。α 获取量根据 α 数量获得减益。</p>
-              <p>退出秘境时，根据本轮最高 γ 和当前 γ，分别结算炼金因子 α<sub>max</sub> 和炼金因子 α。本轮获得至少 1 γ 后退出，即可完成一次秘境。</p>
+              <p><span id="realm-start">γ 清零</span>，<span id="realm-al11-rule">禁用 AL11、AL22、AL35</span>。削弱 AL12。<span id="alpha-decay">α 越多，收益越低。</span></p>
+              <p>最高 γ 更新 α<sub>max</sub>，退出时按当前 γ 结算炼金 α。</p>
             </div>
             <p id="realm-action-hint"></p>
             <p id="realm-receipt" role="status" hidden></p>
@@ -404,15 +445,23 @@
         </div>
         <section id="realm-beta" class="portal-group realm-beta" aria-labelledby="realm-beta-title" hidden>
           <button type="button" id="beta-portal" class="realm-gate realm-gate-beta" aria-label="炼金秘境 β" aria-describedby="beta-realm-details">
-            <span class="portal-ring"></span>
+            <svg aria-hidden="true" class="portal-ornament" viewBox="-100 -100 200 200">
+              <use href="#portal-frame"/>
+              <g class="portal-dial" stroke="currentColor" fill="none" stroke-width=".8">
+                <ellipse rx="48" ry="76"/><ellipse rx="48" ry="76" transform="rotate(60)"/>
+                <ellipse rx="48" ry="76" transform="rotate(120)"/>
+                <circle r="69" stroke-dasharray="2 16.064" stroke-width="3"/>
+              </g>
+            </svg>
+            <span class="portal-ring" aria-hidden="true"></span>
             <span class="portal-alpha">β</span>
           </button>
           <div class="realm-details" id="beta-realm-details">
             <h3 id="realm-beta-title">炼金秘境 β</h3>
-            <p>进入秘境后，重置资源，保留 1 β。禁用 α 点击、AL23。<span id="beta-exchange-rule"></span><span id="beta-al11-rule">AL11 已禁用。</span><span id="beta-alpha-max-rule">炼金因子 α<sub>max</sub> 的效果已禁用。</span>解锁魔法因子 δ。</p>
-            <p>所有资源持有数量具有硬上限。资源达到上限后可保留资源并注能 δ，可在魔法炼金区域进入 δ 升级页。</p>
-            <p>退出秘境时，根据本轮最高 γ 和当前 γ，分别结算炼金因子 β<sub>max</sub> 和炼金因子 β。</p>
-            <p id="beta-gamma-growth" hidden>持有的炼金因子 β 越多，本轮首个 γ 越贵。从第 2 个 γ 起，提高炼金因子 αmax 可缓和价格涨幅。超出 βmax 越多，本轮新 γ 越贵。首次挑战 13γ 时，完善 β 附魔树可减轻涨价。</p><p id="beta-realm-hint"></p><p id="beta-receipt" role="status"></p>
+            <p>重置资源，保留 1 β。禁用 α 点击和 AL23。<span id="beta-exchange-rule"></span><span id="beta-al11-rule">AL11 已禁用。</span><span id="beta-alpha-max-rule">炼金因子 α<sub>max</sub> 的效果已禁用。</span>解锁魔法因子 δ。</p>
+            <p>资源满时可注能 δ，不消耗资源。</p>
+            <p>最高 γ 更新 β<sub>max</sub>，退出时按当前 γ 结算炼金 β。</p>
+            <p id="beta-gamma-growth" hidden>炼金 β 提高首个 γ 的价格，秘境外 α 纪录可缓解。提高 αmax、βmax 及附魔进度可降低后续价格。</p><p id="beta-realm-hint"></p><p id="beta-receipt" role="status"></p>
           </div>
         </section>
         </div>
@@ -494,9 +543,9 @@
       <dd class="resource-total">0</dd>
     </div>
   </template>
-  <script defer src="./economy.js?asset=37a6dc33ac2d"></script>
-  <script defer src="./progress.js?asset=37a6dc33ac2d"></script>
-  <script defer src="./realm-ui.js?asset=37a6dc33ac2d"></script>
-  <script defer src="./alchemy.js?asset=37a6dc33ac2d"></script>
+  <script defer src="./economy.js?asset=8a9f3ea12324"></script>
+  <script defer src="./progress.js?asset=8a9f3ea12324"></script>
+  <script defer src="./realm-ui.js?asset=8a9f3ea12324"></script>
+  <script defer src="./alchemy.js?asset=8a9f3ea12324"></script>
 </body>
 </html>

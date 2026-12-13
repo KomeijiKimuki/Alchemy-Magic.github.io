@@ -163,11 +163,12 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
         alphaClickTimes.some((time, index) => !isInteger(time) || time > savedAt ||
           (index > 0 && time < alphaClickTimes[index - 1])) ||
         ![m.beta, m.gamma, m.revision, m.at, peakGamma, realmOpensAt, realmRunPeak, alchemyAlphaMax].every(isInteger) || !isAlchemyCount(alchemyAlpha) ||
-        m.beta > economy.betaCapacity(m) || typeof inRealm !== "boolean" || typeof treeRoot !== "boolean" ||
+        typeof inRealm !== "boolean" || typeof treeRoot !== "boolean" ||
         (realmOpensAt && (highestGamma < economy.a5GammaGoal || realmOpensAt > savedAt + economy.realmUnlockMs)) ||
         ((inRealm || inBetaRealm) && (!realmOpensAt || m.gamma > realmRunPeak)) ||
         (realmTwelveAt !== null && (!isInteger(realmTwelveAt) || realmTwelveAt > m.at)) ||
         (realmActivityAt !== null && (!inRealm || !isInteger(realmActivityAt) || realmActivityAt > m.at)) ||
+        (m.alphaAccrualAt != null && (!inRealm || !isInteger(m.alphaAccrualAt) || m.alphaAccrualAt > m.at)) ||
         (!inRealm && !inBetaRealm && realmRunPeak !== 0) || realmRunPeak > highestGamma || alchemyAlphaMax > highestGamma ||
         (alchemyAlphaMax > 0 && !realmOpensAt) || ((alchemyAlpha || treeRoot) && !alchemyAlphaMax) ||
         typeof a7Earned !== "boolean" || (a7Earned && alchemyAlphaMax < economy.realmGammaCap) ||
@@ -218,7 +219,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
     records.peakAlchemyBeta = m.peakAlchemyBeta ?? late.alchemyBeta;
     if (!isInteger(records.peakAlchemyBeta) || records.peakAlchemyBeta < late.alchemyBeta ||
         !isCount(records.peakOutsideAlpha) || !isInteger(records.peakOutsideBeta) ||
-        records.peakOutsideBeta > economy.betaCapacity(m) || !isInteger(records.peakOutsideGamma) ||
+        !isInteger(records.peakOutsideGamma) ||
         records.peakOutsideGamma > highestGamma || !isAlchemyCount(records.peakAlchemyAlpha) ||
         records.peakAlchemyAlpha < alchemyAlpha) throw new Error("最高持有量记录异常");
     const peakMarket = { ...m, gamma: highestGamma, inRealm: false, alchemyAlpha, alchemyAlphaSpent, treeUpgrades };
@@ -247,6 +248,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
       realmRunPeak, realmTwelveAt: inRealm && m.gamma === 12 ? realmTwelveAt ?? m.at : null,
       realmActivityAt: inRealm ? realmActivityAt ?? m.at : null, alchemyAlphaMax, alchemyAlpha,
       alchemyAlphaSpent, treeRoot, treeUpgrades, a7Earned, ...late, ...records };
+    market.alphaAccrualAt = inRealm && economy.emTier(market, "alpha2") === 3 ? m.alphaAccrualAt ?? m.at : null;
     // Older saves could go beyond 13 gamma before the realm limit was enforced.
     if (data.version < 29) market.alchemyAlphaMax = Math.min(alchemyAlphaMax, economy.realmGammaCap);
     if (market.inRealm && data.version < 29) {
@@ -563,7 +565,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
   let lastFrame = -Infinity;
   function refresh(frameTime) {
     const stickyActive = state.market.stickyAlphaAt !== null;
-    if (!document.hidden && frameTime - lastFrame >= 100 && (state.market.beta || state.market.alphaAutomation || stickyActive || !document.getElementById("achievement-view").hidden)) {
+    if (!document.hidden && frameTime - lastFrame >= 100 && (state.market.beta || state.market.alphaAutomation || state.market.alphaAccrualAt != null || stickyActive || !document.getElementById("achievement-view").hidden)) {
       lastFrame = frameTime;
       paint(stickyActive);
     }
@@ -573,6 +575,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
 
   return {
     ready,
+    refreshStats: () => paint(),
     async increment() {
       if (state.market.inBetaRealm || state.market.stickyAlphaAt !== null || pendingClicks >= alphaClicksPerSecond) return false;
       const arrival = Date.now();
@@ -645,8 +648,9 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
       return act(s => {
         const next = actions[action]?.call(economy, BigInt(s.manual), s.market, Date.now(), nodeId);
         if (!next) return false;
+        const reward = action === "leave" ? economy.alphaRealmReward(s.market, next.at) : 0;
         s.market = next;
-        return true;
+        return action === "leave" ? { reward } : true;
       }, true);
     },
     clearAlchemyBeta() {

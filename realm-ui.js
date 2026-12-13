@@ -98,7 +98,7 @@ function createRealmUI() {
       if (window.confirm("退出炼金秘境 β 并结算本轮？") && await store.realmAction("leaveBeta")) {
         byId("beta-receipt").textContent = "本轮获得 " + earned + " 炼金因子 β。";
       }
-    } else if (confirmEntry("进入炼金秘境 β？重置资源，从 1 β 起步。δ、升级、成就保留量和最高纪录保留。") && await store.realmAction("enterBeta")) {
+    } else if (confirmEntry("进入炼金秘境 β？重置资源，保留 1 β 和成就奖励。") && await store.realmAction("enterBeta")) {
       byId("beta-receipt").textContent = "";
       setView("magic");
     }
@@ -149,18 +149,18 @@ function createRealmUI() {
     "En-1-1": ["AL16 的效果作用于所有区域。", "AL26 的效果作用于所有区域。", "AL36 的效果作用于所有区域。"],
     "En-1-2": ["Em-1-2 效果增强。", "Em-1-2 效果进一步增强。", "β 价格涨幅按总注能次数削弱。"],
     "En-1-3": ["Em-1-3 倍率阈值降为 80 万 β。", "再降为 55 万 β。", "降为 30 万 β。"],
-    "En-1-4": ["Em-1-4 的 γ 价格软上限增强。", "进一步增强。", "达到最强。"],
+    "En-1-4": ["进一步降低 γ 涨幅。", "进一步增强。", "达到最强。"],
     "En-1-5": ["Em-1-5 的 αmax 增益增强。", "进一步增强。", "达到最强。"],
     "En-1-6": ["强化 AL23 的效果和等级上限。", "进一步增强。", "达到最强。"],
     "En-1-7": ["Em-1-7 的折扣增强。", "进一步增强。", "达到最强。"],
-    "En-2-1": ["Em-2-1 的 γ 价格折扣增强。", "进一步增强。", "达到最强，α 秘境可轻易获得大量 γ。"],
-    "En-2-2": ["炼金因子 α 收益再 ×3。", "再 ×4。", "再 ×5。"],
+    "En-2-1": ["Em-2-1 的 γ 价格折扣增强。", "进一步增强。", "大幅降低 γ 涨幅。"],
+    "En-2-2": ["炼金 α 收益 ×6。", "炼金 α 收益 ×24。", "βmax 提升炼金 α 收益。"],
     "En-2-3": ["Em-2-3 的 αmax 增益增强。", "进一步增强。", "达到最强。"],
     "En-2-4": ["β 价格不再随持有的魔法因子 α 数量增长。", "α 秘境内资源不再衰减。", "根据本区已购升级数，收益随挂机时间缓慢递增。"],
     "En-2-5": ["AL11、AL12 在 α 秘境中的效果增强。", "进一步增强。", "达到最强。"],
     "En-2-6": ["α 秘境自动购买 γ。", "进入 α 秘境时保留曾达到的最高 γ。", "该效果作用于秘境外。"],
     "En-2-7": ["按历史最高炼金 α 的 1.5 倍生效。", "按 2 倍生效。", "按 3 倍生效。"],
-    "En-3-1": ["升级给予的 β 数量 ×2。", "改为 ×3。", "给予的 β 也能吃到 γ 的批量加成。"],
+    "En-3-1": ["升级给予的 β 数量 ×2。", "改为 ×3。", "γ 批量加成也作用于赠送的 β。"],
     "En-3-2": ["AL11 在 β 秘境按 5% 结算。", "按 10% 结算。", "按 20% 结算。"],
     "En-3-3": ["β 秘境 αmax 效果增强。", "进一步增强。", "达到最强。"],
     "En-3-4": ["升级给予的 β 数量 ×2。", "改为 ×3。", "改为按总持有 δ 数量 ×3 结算。"],
@@ -174,30 +174,37 @@ function createRealmUI() {
     const level = Number(m.enchants?.[id] || 0);
     const price = economy.enchantPrice(m, id);
     const info = ENCHANT_INFO[id] || [];
-    const lines = [];
-    lines.push(`<strong>${id}</strong> <span>${level} / 3 级</span>`);
-    if (level < 3) lines.push(`下一级效果：${info[level] || "待定"}`);
-    else lines.push(`已满级：${info[2] || ""}`);
-    if (level > 0) lines.push(`已解锁附魔：${info.slice(0, level).join(" / ")}`);
-    lines.push("额外购买对应 Em 后生效 · 已激活 " + economy.emTier(m, economy.enchantNodes[id]) + " / 3 级");
-    lines.push(price === null ? "已满级" : `价格：${price} 炼金因子 β`);
-    if (level < 3 && +id.split("-")[2] > 1 && Number(m.enchants?.["En-"+id.split("-")[1]+"-"+(+id.split("-")[2]-1)] || 0) < 3) {
-      lines.push(`需先把上一项买到 3 级。`);
-    }
-    box.innerHTML = lines.join("<br>");
+    const target = economy.enchantNodes[id];
+    const active = economy.emTier(m, target);
+    const [, region, step] = id.split("-");
+    const prev = "En-" + region + "-" + (Number(step) - 1);
+    const locked = step !== "1" && m.enchants[prev] !== 3;
+    const effect = id === "En-2-2" && level >= 2
+      ? "βmax 与 AL13 提升炼金 α 倍率，每分钟 +" + factorCount(economy.enchantedAlphaMultiplier(m)) + "。4 分钟后或超过下一层需求时放缓。" : info[Math.min(level, 2)];
+    const lines = [`<strong>${id}　${level}/3</strong>　${level < 3 ? "下一级 · " : ""}${effect}`];
+    if (locked) lines.push("需 " + prev + " 满级");
+    else if (price !== null) lines.push(`消耗 ${price} 炼金 β　·　炼金 α 最高持有量 ≥ ${factorCount(economy.enchantPeak(m))}`);
+    lines.push(`增购 ${id.replace("En","Em")} 激活${level ? "　" + active + "/" + level : ""}`);
+    const html = lines.join("<br>");
+    if (box.innerHTML !== html) box.innerHTML = html;
     box.hidden = false;
     enchantHover = id;
   }
-  let enchantBuilt = false;
+  let enchantBuilt = false, lastChartKey;
   function ensureEnchantChart() { if (!enchantBuilt) { enchantBuilt = true; buildEnchantChart(); } }
   function selectEnchant(active) {
+    if (!active) {
+      enchantHover = null;
+      byId("enchant-detail").hidden = true;
+    }
+    byId("enchant-progress").hidden = !active;
+    enchantTree.hidden = !active;
     if (active) {
       ensureEnchantChart();
       // The chart is built lazily; refresh its node rings immediately so a
       // reload does not leave purchased nodes showing unlit rings.
-      try { if (market) renderEnchants(market); } catch { /* first paint */ }
+      renderEnchants(market);
     }
-    enchantTree.hidden = !active;
     viewport.hidden = active;
     enchantTab.setAttribute("aria-pressed", String(active));
     byId("alpha-tree-tab").setAttribute("aria-pressed", String(!active));
@@ -205,137 +212,147 @@ function createRealmUI() {
   }
   enchantTab.onclick = () => selectEnchant(true);
   byId("alpha-tree-tab").onclick = () => selectEnchant(false);
-  // Constellation: three star chains fan out from a shared β core.
+  // The paths and their medallions share the same quadratic curves.
   const svgNS = "http://www.w3.org/2000/svg";
-  let chart = null;
+  function svg(parent, type, attrs = {}, value) {
+    const item = document.createElementNS(svgNS, type);
+    for (const [key, val] of Object.entries(attrs)) item.setAttribute(key, val);
+    if (value !== undefined) item.textContent = value;
+    parent.append(item);
+    return item;
+  }
   function buildEnchantChart() {
-    chart = document.createElementNS(svgNS,"svg");
-    chart.setAttribute("viewBox","0 0 1200 800");
-    chart.setAttribute("aria-label","β 附魔星图");
-    enchantTree.append(chart);
-    const defs = document.createElementNS(svgNS,"defs");
-    const radial = document.createElementNS(svgNS,"radialGradient");
-    radial.setAttribute("id","en-core");
-    for (const [offset,color,opacity] of [["0","#f0dcb0"],["0.45","#9d7f48"],["1","#2a2333"]]) {
-      const stop = document.createElementNS(svgNS,"stop");
-      stop.setAttribute("offset",offset); stop.setAttribute("stop-color",color);
-      if (opacity) stop.setAttribute("stop-opacity",opacity);
-      radial.append(stop);
+    const chart = svg(enchantTree, "svg", {"aria-label":"β 附魔星图",role:"group"});
+    const defs = svg(chart,"defs");
+    const spark = "M0 -10 Q1 -1 7 0 Q1 1 0 10 Q-1 1 -7 0 Q-1 -1 0 -10Z";
+    const light = svg(defs,"radialGradient",{id:"en-light"});
+    for (const [offset,opacity] of [[0,.88],[.4,.32],[1,0]])
+      svg(light,"stop",{offset,"stop-color":"#ffcf82","stop-opacity":opacity});
+    const dust = svg(defs,"pattern",{id:"en-dust",width:371,height:283,patternUnits:"userSpaceOnUse"});
+    let seed = 447;
+    const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let i=0;i<54;i++) {
+      const x=rand()*371, y=rand()*283;
+      svg(dust,i<3?"path":"circle",{...(i<3?{d:spark,transform:"translate("+x+" "+y+") scale(.47)"}:{cx:x,cy:y,r:.4+rand()}),fill:"#fff2cb",opacity:.16+rand()*.48});
     }
-    const glow = document.createElementNS(svgNS,"filter");
-    for (const [k,v] of Object.entries({id:"en-glow",x:"-80%",y:"-80%",width:"260%",height:"260%"})) glow.setAttribute(k,v);
-    const blur = document.createElementNS(svgNS,"feGaussianBlur");
-    blur.setAttribute("stdDeviation","3"); blur.setAttribute("result","b");
-    const merge = document.createElementNS(svgNS,"feMerge");
-    for (const input of ["b","SourceGraphic"]) { const node = document.createElementNS(svgNS,"feMergeNode"); node.setAttribute("in",input); merge.append(node); }
-    glow.append(blur,merge); defs.append(radial,glow); chart.append(defs);
+    svg(chart,"rect",{width:"100%",height:"100%",fill:"url(#en-dust)"});
+    const ornament = svg(chart,"g",{class:"en-engraving"});
+    const lines = svg(chart,"g",{fill:"none"});
+    const nodes = svg(chart,"g");
+    const nucleus = svg(chart,"g",{class:"en-nucleus"});
+    svg(nucleus,"circle",{r:94,fill:"url(#en-light)"});
+    const dial = svg(nucleus,"g",{class:"en-dial",fill:"none",stroke:"#eac880"});
+    for (const r of [40,45,54]) svg(dial,"circle",{r,"stroke-width":r===45?5:1,"stroke-dasharray":r===45?"1 4.89":"none"});
+    for(let a=0;a<360;a+=45)svg(dial,"path",{transform:"rotate("+a+")",d:"M-8 -39 L0 -67 L8 -39 M0 -45 V-59",fill:"#382839"});
+    svg(nucleus,"circle",{r:36,fill:"#201729",stroke:"#f5d297","stroke-width":2});
+    svg(nucleus,"text",{y:14,"font-size":46,"font-style":"italic","text-anchor":"middle",fill:"#ffdf9e"},"β");
 
-    let seed = 20261202;
-    const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-    for (let i=0;i<240;i++) {
-      const dust = document.createElementNS(svgNS,"circle");
-      dust.setAttribute("cx",(rand()*1200).toFixed(1)); dust.setAttribute("cy",(rand()*800).toFixed(1));
-      dust.setAttribute("r",(rand()*1.3+0.3).toFixed(2)); dust.setAttribute("fill","#cfc6e6");
-      dust.setAttribute("opacity",(rand()*0.45+0.12).toFixed(2));
-      chart.append(dust);
-    }
-
-    const title = document.createElementNS(svgNS,"text");
-    title.setAttribute("x","54"); title.setAttribute("y","66"); title.setAttribute("fill","#e8c98d");
-    title.setAttribute("font-size","26"); title.setAttribute("letter-spacing","4");
-    title.textContent = "β 附魔 · 星图";
-    const legend = document.createElementNS(svgNS,"text");
-    legend.setAttribute("x","1146"); legend.setAttribute("y","62"); legend.setAttribute("text-anchor","end");
-    legend.setAttribute("font-size","13"); legend.setAttribute("fill","#a99cc0");
-    const parts = [["En-1 局外","#eac880"],[" · ","#a99cc0"],["En-2 α秘境","#ec918e"],[" · ","#a99cc0"],["En-3 β秘境","#94cbd5"]];
-    for (const [text,color] of parts) { const span = document.createElementNS(svgNS,"tspan"); span.setAttribute("fill",color); span.textContent = text; legend.append(span); }
-    const note = document.createElementNS(svgNS,"text");
-    note.setAttribute("x","1146"); note.setAttribute("y","84"); note.setAttribute("text-anchor","end");
-    note.setAttribute("font-size","12"); note.setAttribute("fill","#8b81a6");
-    note.textContent = "实心＝已附魔 · 呼吸环＝可购买 · 暗点＝未解锁";
-    chart.append(title,legend,note);
-
-    const core = [600, 712];
-    const wing = [
-      { region:1, tip:[238,214], c1:[470,600], c2:[300,420] },
-      { region:2, tip:[600,132], c1:[600,560], c2:[600,330] },
-      { region:3, tip:[962,214], c1:[730,600], c2:[900,420] },
-    ];
-    const bezier = (t,[x0,y0],[x1,y1],[x2,y2],[x3,y3]) => {
-      const u = 1-t;
-      return [u*u*u*x0+3*u*u*t*x1+3*u*t*t*x2+t*t*t*x3, u*u*u*y0+3*u*u*t*y1+3*u*t*t*y2+t*t*t*y3];
-    };
-    for (const {region,tip,c1,c2} of wing) {
-      const points = Array.from({length:121},(_,i)=>bezier(i/120,core,c1,c2,tip));
-      const arc = document.createElementNS(svgNS,"path");
-      arc.setAttribute("class","en-line en-"+region);
-      arc.setAttribute("d",points.map(([x,y],i)=>(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)).join(" "));
-      chart.append(arc);
-      const stars = Array.from({length:7},(_,i)=>points[Math.round((0.16 + i*0.135)*120)]);
-      for (let i=0;i<6;i++) {
-        const line = document.createElementNS(svgNS,"line");
-        line.setAttribute("class","en-line en-"+region);
-        line.setAttribute("x1",stars[i][0]); line.setAttribute("y1",stars[i][1]);
-        line.setAttribute("x2",stars[i+1][0]); line.setAttribute("y2",stars[i+1][1]);
-        chart.append(line);
-        enchantSegments.push({line,region,index:i});
-      }
-      stars.forEach(([x,y],index)=>{
-        const step=index+1, id="En-"+region+"-"+step;
-        const group = document.createElementNS(svgNS,"g");
-        group.setAttribute("class","en-star en-"+region);
-        const haloStar = document.createElementNS(svgNS,"circle");
-        haloStar.setAttribute("class","en-halo"); haloStar.setAttribute("cx",x); haloStar.setAttribute("cy",y); haloStar.setAttribute("r","26");
-        const ring = document.createElementNS(svgNS,"circle");
-        ring.setAttribute("class","en-ring"); ring.setAttribute("cx",x); ring.setAttribute("cy",y); ring.setAttribute("r","0");
-        const coreStar = document.createElementNS(svgNS,"circle");
-        coreStar.setAttribute("class","en-core"); coreStar.setAttribute("cx",x); coreStar.setAttribute("cy",y); coreStar.setAttribute("r","13");
-        const levelRings = [12.5, 7.5, 5].map(radius => {
-          const nodeRing = document.createElementNS(svgNS,"circle");
-          nodeRing.setAttribute("class",radius===5 ? "en-level-ring en-center" : "en-level-ring");
-          nodeRing.setAttribute("cx",x); nodeRing.setAttribute("cy",y); nodeRing.setAttribute("r",radius);
-          return nodeRing;
-        });
-        const label = document.createElementNS(svgNS,"text");
-        label.setAttribute("class","en-label");
-        label.setAttribute("x", region===3 ? x+30 : x-30);
-        label.setAttribute("y", y+4);
-        label.setAttribute("text-anchor", region===3 ? "start" : "end");
-        label.textContent = region+"-"+step;
-        group.append(haloStar,ring,...levelRings,coreStar,label);
-        const box = document.createElementNS(svgNS,"foreignObject");
-        box.setAttribute("x",(x-30).toFixed(1)); box.setAttribute("y",(y-30).toFixed(1));
-        box.setAttribute("width","60"); box.setAttribute("height","60");
-        const button = document.createElement("button");
+    const wings = ["秘境外","α 秘境","β 秘境"].map((name,i)=>{
+      const region=i+1;
+      const branch=svg(lines,"g",{class:"en-"+region});
+      const caption=svg(branch,"text",{class:"en-caption","text-anchor":"middle"},"En-"+region+"  ·  "+name);
+      const chain=[];
+      for(let index=0;index<7;index++){
+        const step=index+1,id="En-"+region+"-"+step;
+        const line=svg(branch,"path",{class:"en-line"});
+        if(index)enchantSegments.push({line,region,index:index-1});
+        else line.dataset.lit="true";
+        const jewel=svg(nodes,"g");
+        const group=svg(jewel,"g",{class:"en-star en-"+region});
+        svg(group,"circle",{r:22,fill:"#171425"});
+        svg(group,"circle",{class:"en-halo",r:27});
+        svg(group,"path",{class:"en-setting",d:"M0 -26 L11 -17 L19 -10 L26 0 L19 10 L11 17 L0 26 L-11 17 L-19 10 L-26 0 L-19 -10 L-11 -17Z M0 -30 L30 0 L0 30 L-30 0Z"});
+        const ring=svg(group,"circle",{class:"en-ring",r:24});
+        const coreStar=svg(group,"circle",{class:"en-core",r:13});
+        const levelRings=[15,9,5].map(r=>svg(group,"circle",{class:r===5?"en-level-ring en-center":"en-level-ring",r}));
+        svg(group,"path",{d:spark,class:"en-gem"});
+        const label=svg(group,"text",{class:"en-label","text-anchor":"middle"},region+"-"+step);
+        const box=svg(jewel,"foreignObject",{x:-30,y:-30,width:60,height:60});
+        const button=document.createElement("button");
         button.className="en-node en-"+region;
-        button.setAttribute("aria-label", id);
+        button.setAttribute("aria-label",id);
         button.onclick=()=>store.realmAction("enchant",id);
-        button.addEventListener("pointerenter", ()=>describeEnchant(id, market));
-        button.addEventListener("focus", ()=>describeEnchant(id, market));
-        button.addEventListener("pointerleave", ()=>{ if (enchantHover===id) { enchantHover = null; byId("enchant-detail").hidden = true; } });
-        button.addEventListener("blur", ()=>{ if (enchantHover===id) { enchantHover = null; byId("enchant-detail").hidden = true; } });
+        const describe=()=>describeEnchant(id,market);
+        const close=()=>{if(enchantHover===id){enchantHover=null;byId("enchant-detail").hidden=true;}};
+        button.addEventListener("pointerenter",describe);
+        button.addEventListener("focus",describe);
+        button.addEventListener("pointerleave",event=>{if(event.pointerType!=="touch")close();});
+        button.addEventListener("blur",close);
         box.append(button);
-        chart.append(group,box);
-        enchantButtons.push({button,id,previous:step===1 ? null : "En-"+region+"-"+(step-1),group,coreStar,ring,levelRings});
-      });
+        enchantButtons.push({button,id,previous:step===1?null:"En-"+region+"-"+(step-1),group,coreStar,ring,levelRings});
+        chain.push({line,jewel,label});
+      }
+      return {chain,caption,name,region,side:i-1};
+    });
+    let compact;
+    function layout(){
+      const width=enchantTree.clientWidth;
+      if(!width || compact===(width<690))return;
+      compact=width<690;
+      const cx=compact?170:550, cy=compact?695:598;
+      chart.setAttribute("viewBox","0 0 "+(2*cx)+" "+(cy+84));
+      chart.classList.toggle("en-compact",compact);
+      nucleus.setAttribute("transform","translate("+cx+" "+cy+")");
+      ornament.replaceChildren();
+      const arc=(parent,d,opacity=.6)=>svg(parent,"path",{d,opacity});
+      const compass=svg(ornament,"g",{transform:"translate("+cx+" "+cy+")",stroke:"#dbb77e"});
+      for(const r of (compact?[76,86]:[86,93,212,347,477,485]))
+        svg(compass,"circle",{r,opacity:r===93 ? .6:.22,"stroke-dasharray":r===485?"2 8":"none"});
+      if(!compact)for(const sign of [-1,1]){
+        const side=svg(compass,"g",{transform:"scale("+sign+" 1)",stroke:sign<0?"#deb770":"#8acedd",opacity:.78});
+        // Mirrored vanes, curved inwards to a shared focus.
+        for(let n=0;n<6;n++){
+          const a=0.16+n*.18, x=465*Math.sin(a), y=-465*Math.cos(a);
+          arc(side,"M0 -42 Q"+(x*.9)+" -100 "+x+" "+y+" Q"+(x*.44)+" "+(y*.67)+" 0 -42",.27);
+          svg(side,"path",{d:spark,fill:"currentColor",stroke:"none",transform:"translate("+x+" "+y+") scale(.8)"});
+        }
+        arc(side,"M0 -60 Q145 -298 0 -522 M0 -60 Q106 -295 0 -522",.42);
+        arc(side,"M0 0 Q448 24 507 -364 Q462 -108 0 0 M0 0 Q328 103 445 -166",.55);
+        arc(side,"M0 0 Q352 -81 447 -460 Q185 -459 0 0",.45);
+        arc(side,"M90 0 H491 M462 -6 L478 0 L462 6 L446 0Z M90 7 H400",.48);
+      }
+      for(const {chain,caption,name,region,side} of wings){
+        caption.textContent=compact?name:"En-"+region+" · "+name;
+        const endX=cx+side*(compact?108:451),endY=compact?74:side?118:78;
+        const dx=side*392,dy=side?-73:(endY-cy)/2;
+        const point=t=>compact
+          ? [endX + 40*side*t*(1-t), 570 + (endY-570)*t]
+          : [cx+2*t*(1-t)*dx+t*t*(endX-cx),cy+2*t*(1-t)*dy+t*t*(endY-cy)];
+        const first=side ? .15 : .21;
+        const pos=i=>compact ? (i-1)/6 : i ? first+(i-1)*(1-first)/6 : 0;
+        caption.setAttribute("x",endX);
+        caption.setAttribute("y",endY-42);
+        chain.forEach(({line,jewel,label},index)=>{
+          const a=pos(index), b=pos(index+1);
+          const [x,y]=point(b), [u,v]=point(a), [mx,my]=point((a+b)/2);
+          line.setAttribute("d",compact && index===0
+            ? "M"+cx+" "+cy+" Q"+x+" "+(cy-21)+" "+x+" "+y
+            : "M"+u+" "+v+" Q"+(2*mx-(u+x)/2)+" "+(2*my-(v+y)/2)+" "+x+" "+y);
+          jewel.setAttribute("transform","translate("+x+" "+y+")");
+          label.setAttribute("x",compact?0:(side||1)*48);
+          label.setAttribute("y",compact?46:side?14:6);
+        });
+      }
     }
-    const halo = document.createElementNS(svgNS,"circle");
-    halo.setAttribute("cx",core[0]); halo.setAttribute("cy",core[1]); halo.setAttribute("r","76");
-    halo.setAttribute("fill","url(#en-core)"); halo.setAttribute("opacity",".38");
-    const coreRing = document.createElementNS(svgNS,"circle");
-    coreRing.setAttribute("cx",core[0]); coreRing.setAttribute("cy",core[1]); coreRing.setAttribute("r","36");
-    coreRing.setAttribute("fill","#17121f"); coreRing.setAttribute("stroke","#d9b977"); coreRing.setAttribute("stroke-width","2");
-    const betaMark = document.createElementNS(svgNS,"text");
-    betaMark.setAttribute("x",core[0]); betaMark.setAttribute("y",core[1]+13);
-    betaMark.setAttribute("text-anchor","middle"); betaMark.setAttribute("fill","#f2dfb4");
-    betaMark.setAttribute("font-size","36"); betaMark.setAttribute("font-style","italic");
-    betaMark.textContent="β";
-    chart.append(halo,coreRing,betaMark);
+    layout();
+    if(typeof ResizeObserver==="function")new ResizeObserver(layout).observe(enchantTree);
+    else window.addEventListener("resize",layout);
   }
   function renderEnchants(m) {
     enchantTab.hidden = !m.alchemyBetaMax;
     if (enchantTab.hidden && !enchantTree.hidden) selectEnchant(false);
-    if (enchantTab.hidden) return;
+    if (enchantTab.hidden || !enchantBuilt) return;
+    const chartKey = [m.peakAlchemyAlpha, m.alchemyBeta, m.alchemyBetaMax, m.alphaUpgradeDiscount,
+      m.gammaExpansion, m.peakOutsideGamma, m.deltaUpgrades.join(), JSON.stringify(m.enchants)].join("/");
+    if (chartKey === lastChartKey) return;
+    lastChartKey = chartKey;
+    const peak = economy.enchantPeak(m);
+    const need = peak !== null && m.peakAlchemyAlpha < peak;
+    const bar = byId("enchant-progress");
+    const status = peak === null ? "附魔已满" :
+      "炼金 α 最高持有量　" + factorCount(m.peakAlchemyAlpha) + " / " + factorCount(peak) + "　·　不消耗";
+    if (bar.textContent !== status) bar.textContent = status;
+    bar.dataset.ready = String(!need);
     for(const {button,id,previous,group,coreStar,ring,levelRings} of enchantButtons) {
       const level=m.enchants?.[id] || 0;
       const locked=previous && Number(m.enchants?.[previous] || 0) < 3;
@@ -347,7 +364,8 @@ function createRealmUI() {
       levelRings.forEach((nodeRing, index) => { nodeRing.dataset.lit = String(index < level); });
       button.dataset.state=state;
       button.dataset.locked=Boolean(locked);
-      button.setAttribute("aria-disabled",String(Boolean(locked || level>=3 || price===null || m.alchemyBeta<price)));
+      group.dataset.ready=String(!locked && level<3 && !need && m.alchemyBeta>=price);
+      button.setAttribute("aria-disabled",String(Boolean(locked || level>=3 || price===null || need || m.alchemyBeta<price)));
       button.title=locked ? "需先把 "+previous+" 买到 3 级" : id+" · "+level+" / 3 级" + (price===null ? " · 已满级" : " · "+price+" 炼金因子 β");
     }
     for (const {line,region,index} of enchantSegments) {
@@ -365,7 +383,7 @@ function createRealmUI() {
     const owned = node.dataset.state === "owned";
     const status = node.dataset.state === "preview" ? "未解锁 · 需完成前置升级　" + requires.join("、") :
       cost === null ? "未购买 · 价格与效果待定" :
-      (owned ? "已购买" : "未购买 · 价格　炼金因子 α ×" + cost + (market.alchemyAlpha < cost ? "（余额不足）" : "")) + " · " + text;
+      (owned ? "已购买" : "炼金因子 α ×" + cost + (market.alchemyAlpha < cost ? "（余额不足）" : "")) + " · " + text;
     const message = id + " · " + status;
     if (treeDetail.textContent !== message) treeDetail.textContent = message;
   }
@@ -449,13 +467,14 @@ function createRealmUI() {
     if (!market.realmOpensAt) { await store.realmAction("unlock"); return; }
     if (market.inRealm) {
       if (!market.realmRunPeak && !window.confirm("本轮尚未获得 γ。现在退出将无法领取炼金因子。退出秘境？")) return;
-      const earned = economy.alphaRealmReward(market);
-      if (await store.realmAction("leave")) {
+      const result = await store.realmAction("leave");
+      if (result) {
+        const earned = result.reward;
         const receipt = byId("realm-receipt");
         receipt.textContent = earned ? "本轮获得 " + factorCount(earned) + " 炼金因子 α。" : "已退出秘境。";
         receipt.hidden = false;
       }
-    } else if (confirmEntry("进入炼金秘境 α？当前 γ 将清零，α 和 β 按 γ 级重置，已购升级保留。")) {
+    } else if (confirmEntry("进入炼金秘境 α？重置 α、β，γ 从 " + (economy.emTier(market, "alpha6") >= 2 ? market.alchemyAlphaMax : 0) + " 开始。")) {
       if (await store.realmAction("enter")) {
         byId("realm-receipt").hidden = true;
         setView("magic");
@@ -481,6 +500,8 @@ function createRealmUI() {
       economy.hasTreeNode(m, "ss-1-2") ? "ss-1-2" : "ss-0";
     const disabled = m.deltaUpgrades.includes("alpha6") ? (economy.hasTreeNode(m,"ss-3-12") ? "AL35" : "AL22、AL35") : economy.hasTreeNode(m, "ss-4-2") ? "AL35，AL25 至多生效 12 级" :
       economy.hasTreeNode(m, "ss-3-12") ? "AL25、AL35" : "AL22、AL35";
+    byId("realm-start").textContent = economy.emTier(m,"alpha6") >= 2 ? "初始 γ " + factorCount(m.alchemyAlphaMax) : "γ 清零";
+    byId("alpha-decay").hidden = economy.emTier(m,"alpha4") >= 2;
     byId("realm-al11-rule").textContent = m.treeRoot ? "禁用 " + disabled + "，AL11 按 " + automationNode + " 的效果生效" :
       "禁用 AL11、" + disabled;
     byId("realm-beta").hidden = !m.a7Earned;
@@ -496,7 +517,7 @@ function createRealmUI() {
     byId("beta-al11-rule").textContent = m.deltaUpgrades.includes("betaAutoAlpha") ? "AL11 的自动 α 收益弱化生效。" : "AL11 已禁用。";
     byId("delta-tabs").hidden = !m.deltaSeen;
     if (!m.deltaSeen && deltaOpen) selectDelta(false);
-    byId("realm-run-link").textContent = "炼金秘境 " + (m.inBetaRealm ? "β" : "α") + " · 查看本轮";
+    if (!m.inRealm) byId("realm-run-link").textContent = "炼金秘境 β · 查看本轮";
     byId("realm-run-link").hidden = !m.inRealm && !m.inBetaRealm;
     byId("realm-seal").hidden = open && !pending;
     byId("realm-glyph").hidden = !open || pending;
@@ -504,6 +525,7 @@ function createRealmUI() {
     const hint = !open ? (nanos >= AlchemyEconomy.realmUnlockCost ? "点击破除封印" : "封印中") :
       pending ? "封印正在破碎" : m.inRealm ? "退出秘境 · 当前 " + m.gamma + " γ · 本轮最高 " + m.realmRunPeak + " γ" : "点击进入秘境";
     if (alphaEntryHint.textContent !== hint) alphaEntryHint.textContent = hint;
+    if (m.inRealm) renderReward(m, true);
     renderEntryHints(m);
     portal.setAttribute("aria-label", "炼金秘境 α，" + hint);
     portal.setAttribute("aria-disabled", String(pending || (!open && nanos < AlchemyEconomy.realmUnlockCost)));
@@ -541,5 +563,18 @@ function createRealmUI() {
     if (realmBeta.row.isConnected && realmAlpha.row.isConnected && realmAlpha.row.nextElementSibling !== realmBeta.row)
       realmAlpha.row.after(realmBeta.row);
   }
-  return { render, renderFactors, recenter };
+  let lastSecond = -1;
+  function renderReward(m, force = false) {
+    const now = Date.now();
+    const second = Math.floor(now / 1000);
+    if (!force && second === lastSecond) return;
+    lastSecond = second;
+    const reward = factorCount(economy.alphaRealmReward(m,now));
+    const hint = "退出秘境 · " + m.gamma + " γ · 炼金 α +" + reward;
+    if (alphaEntryHint.textContent !== hint) alphaEntryHint.textContent = hint;
+    const link = byId("realm-run-link");
+    const label = "炼金秘境 α · 退出可得 " + reward + " 炼金 α";
+    if (link.textContent !== label) link.textContent = label;
+  }
+  return { render, renderFactors, recenter, renderReward };
 }

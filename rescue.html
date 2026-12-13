@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'sha256-TqiDw6tNGL7FI6TLk0XF7UhzCtOC91iqOkSzjxNZxNM=' 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'sha256-npE11kd1apSrpVLYXBBImcdleMN4BwH7trpRB+yZTaE=' 'sha256-RPS/GqExv8LTFt3x63GQagPgCyEKUN2YlGeyBvQz4hs=' 'sha256-c3ic3E2cv7f+VwZasa8lhKv3zAFE34drrixA3OWOaPU=' 'sha256-Bzb3y4w5upGwQMm+CH2N68Q+iU8j++pKm2jXNqcNXzs=' 'self' 'sha256-18O0pUgQxsDKw6rKTQ8Dv1btc9sgiGRY8D/D6v69kIQ='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'sha256-synjFu+D1HWWQaSLtdneZjY63gIqY3bacgIO1dT4zB8=' 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'sha256-5dVOnvZBGRIEZchX1YjwAdFHUieu7ISNN6E9BFXMvmg=' 'sha256-jtEy5QNxIn3nX+IuuH4DF4B80mMTXHTzYaKKk1MG4Yg=' 'sha256-KpKdflkA4t4trGwckbjpqMRXjOkhSjg2ByKApVDePWM=' 'sha256-NEfJ7ks4QKuRMtI+ldV8KPn4hwfqVnGqUSUO/0cyXn8=' 'self' 'sha256-QGwtKfUtU+PVPtjDz5mkp7i1cuoeNP0MW/Qbz/VnFUQ='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#18161c">
   <meta name="description" content="点击炼金符印或按数字键 1，收集魔法因子α。">
@@ -50,7 +50,7 @@
   @keyframes loading-turn { to { transform: rotate(1turn); } }
   @media (prefers-reduced-motion: reduce) { #loading-sigil::before { animation: none; } }
 </style>
-<style id="embedded-theme">﻿:root {
+<style id="embedded-theme">:root {
   color-scheme: dark;
   --ink: #17161e;
   --text: #eee6d7;
@@ -1055,34 +1055,52 @@ kbd {
 .domain-alpha,.en-2 {--en-color:#ec918e}
 .domain-beta,.en-3 {--en-color:#94cbd5}
 [data-delta] {background-image:radial-gradient(ellipse at 15% 20%,color-mix(in srgb,var(--en-color,#888) calc(var(--enchantment,0)*100%),transparent),transparent 85%);}
-#enchant-legend {display:flex;flex-wrap:wrap;align-items:center;gap:.4rem 1rem;justify-content:flex-end;margin:0 0 .6rem;font-size:.8rem;color:#a99cc0}
-.en-legend {display:inline-flex;align-items:center;gap:.35rem;font-weight:600;letter-spacing:.04em}
-.en-legend::before {content:"";width:9px;height:9px;border-radius:50%;background:var(--en-color);box-shadow:0 0 8px var(--en-color)}
-.en-legend-note {color:#7f7596;font-size:.75rem}
-#enchant-tree {overflow:auto;border:1px solid #3d3350;border-radius:12px;background:radial-gradient(ellipse at 50% 94%,#2c2244,#151020 55%,#08070e);}
-#enchant-tree svg {display:block;width:100%;min-width:720px;}
-#enchant-tree svg text {font-family:var(--serif)}
-.en-line {stroke:var(--en-color);stroke-width:1;fill:none;opacity:.16;transition:opacity .25s,stroke-width .25s}
-.en-line[data-lit="true"] {opacity:.85;stroke-width:1.6;filter:drop-shadow(0 0 2px var(--en-color))}
-.en-node {width:52px;height:52px;margin:4px;padding:0;border:0;border-radius:50%;background:transparent;color:transparent;font-size:0;cursor:pointer}
-.en-node:focus-visible {outline:2px solid #f1d7ab;outline-offset:-2px}
-.en-star .en-halo {fill:var(--en-color);opacity:0}
-.en-star .en-ring {fill:none;stroke:var(--en-color);stroke-width:1.2;stroke-dasharray:2 4;opacity:0}
-.en-star .en-core {fill:#1a1426;stroke:var(--en-color);stroke-width:1.3;transition:opacity .2s,fill .2s}
-.en-star .en-label {fill:var(--en-color);font:12px var(--glyph);letter-spacing:.05em;opacity:.9}
-.en-star .en-level-ring {fill:none;stroke:var(--en-color);stroke-width:1.1;opacity:.12}
-.en-star .en-level-ring[data-lit="true"] {opacity:.9;stroke-width:4}
-.en-star .en-center[data-lit="true"] {fill:var(--en-color);stroke-width:0}
-#enchant-detail {margin-top:.6rem;padding:.55rem .8rem;border:1px solid #53454d;border-radius:.5rem;background:#221b2e;color:#cfc6e2;font-size:.85rem;line-height:1.7}
+#enchant-tree {
+  border:1px solid #574152; border-radius:12px; overflow:hidden;
+  background:radial-gradient(ellipse at 50% 95%,#54394d55,transparent 58%),
+    radial-gradient(ellipse at 6% 20%,#96603123,transparent 49%),
+    radial-gradient(ellipse at 96% 18%,#298aa325,transparent 44%),
+    linear-gradient(155deg,#17121f,#131322 65%,#100e18);
+  box-shadow:inset 0 0 0 7px #171320, inset 0 0 0 8px #a6896440;
+}
+#enchant-tree svg {display:block;width:100%;margin:auto;max-width:1200px}
+#enchant-tree svg text {font-family:var(--serif);pointer-events:none}
+#enchant-tree svg.en-compact {max-width:366px}
+.en-nucleus {pointer-events:none}
+.en-engraving {fill:none;color:#eac895;pointer-events:none;stroke-width:1}
+.en-caption {fill:var(--en-color);font-size:19px;letter-spacing:2px}
+.en-compact .en-caption {font-size:18px;letter-spacing:0}
+.en-line {stroke:var(--en-color);stroke-width:2;opacity:.35;transition:opacity .25s}
+.en-line[data-lit="true"] {opacity:.94;stroke-width:3}
+.en-node {display:block;width:60px;height:60px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:transparent;cursor:pointer;touch-action:manipulation}
+.en-node:focus-visible {outline:2px solid #f1d7ab;outline-offset:-3px}
+.en-star {color:var(--en-color);pointer-events:none}
+.en-star .en-halo {fill:currentColor;opacity:0}
+.en-star .en-ring {fill:none;stroke:currentColor;stroke-width:1.5;stroke-dasharray:2 4;opacity:0}
+.en-star .en-core {fill:#211d30;stroke:currentColor;stroke-width:1.5}
+.en-star .en-setting {fill:#15111f;stroke:currentColor;fill-rule:evenodd;opacity:.7}
+.en-star .en-gem {fill:currentColor;opacity:.95}
+.en-star .en-label {fill:currentColor;font-size:18px;font-weight:600;paint-order:stroke;stroke:#191423;stroke-width:5px}
+.en-star .en-level-ring {fill:none;stroke:currentColor;stroke-width:1.25;opacity:.28}
+.en-star .en-level-ring[data-lit="true"] {opacity:1;stroke-width:4}
+.en-star .en-center[data-lit="true"] {fill:currentColor;stroke-width:0}
+.en-star[data-state="locked"] {color:#898295}
+.en-star[data-state="locked"] .en-label {fill:var(--en-color);opacity:.76}
+.en-star[data-state="locked"] .en-setting {opacity:.34}
+.en-star[data-state="locked"] .en-gem {opacity:.5}
+.en-star[data-state="owned"] .en-halo {opacity:.16}
+.en-star[data-state="owned"] .en-gem {display:none}
+.en-star[data-state="open"] .en-ring {opacity:.65}
+#enchant-tree g:hover > .en-star,#enchant-tree g:focus-within > .en-star {color:#fff3ce}
+#enchant-tree g:hover > .en-star .en-halo {opacity:.36}
+#enchant-detail {margin-top:.6rem;padding:.55rem .8rem;border:1px solid #8f6c60;border-radius:.5rem;background:#21192df7;color:#e6deef;font-size:.9rem;line-height:1.7;box-shadow:0 5px 18px #08061473}
 #enchant-detail strong {color:#e8c98d;letter-spacing:.05em}
-.en-star[data-state="owned"] .en-halo {opacity:.12}
-.en-star[data-state="owned"] .en-core {fill:var(--en-color);stroke-width:1.6}
-.en-star[data-state="open"] .en-ring {opacity:.55}
-.en-star[data-state="open"] .en-core {fill:#221b30;stroke-width:2}
-.en-star[data-state="locked"] .en-core {fill:#2c2538;opacity:.55}
-.en-star[data-state="locked"] .en-label {opacity:.4}
-@media (prefers-reduced-motion: no-preference) { .en-node[data-state="open"] {animation:en-pulse 2.6s ease-in-out infinite} }
-@keyframes en-pulse {50% {filter:drop-shadow(0 0 6px var(--en-color))}}
+@media(prefers-reduced-motion:no-preference){
+  .en-star[data-ready=true] .en-halo {animation:en-pulse 2.6s ease-in-out infinite}
+  .en-dial {animation:en-orbit 100s linear infinite;transform-box:fill-box;transform-origin:center}
+}
+@keyframes en-pulse {50% {opacity:.54}}
+@keyframes en-orbit {to {transform:rotate(360deg)}}
 @media(prefers-reduced-motion:reduce){.domain-special h4 i::before,[data-delta="omega"]::before{animation:none}}
 
 /* Ω 统计栏：独立黑色框，位于 δ 统计与升级列表之间。 */
@@ -1150,6 +1168,82 @@ kbd {
 .upgrade-card .enchant-dots { position: absolute; right: .55rem; bottom: .5rem; display: flex; gap: .3rem; pointer-events: none; }
 .enchant-dots i { width: 7px; height: 7px; border: 1px solid var(--card-accent); border-radius: 50%; opacity: .55; }
 .enchant-dots i[data-lit="true"] { background: var(--card-accent); box-shadow: 0 0 6px var(--card-accent); opacity: 1; }
+
+/* Engraved dials. Only the small rotating discs use continuous motion. */
+#tree-viewport, .realm-stage {
+  --stars: radial-gradient(1.5px 1.5px at 13% 37%,#ffdfbcb0,transparent),
+    radial-gradient(1.8px 1.8px at 76% 81%,#ffbda761,transparent),
+    radial-gradient(1px 1px at 52% 16%,#f3dcf69c,transparent);
+  background-image: var(--stars), radial-gradient(ellipse at center,#4e2a4077,transparent 63%),
+    linear-gradient(115deg,#15121fe6,#201928e6,#100f1ce8);
+  background-size: 137px 97px, 223px 157px, 89px 113px, cover, cover;
+  border: 1px solid #97706469;
+  border-radius: .7rem;
+}
+#tree-viewport::before,.realm-stage::before {
+  content:""; position:absolute; inset: .65rem; border:1px solid #dbb78330; pointer-events:none;
+  --glint:linear-gradient(#d7ab76,#d7ab76);
+  background:var(--glint) left top,var(--glint) right bottom,var(--glint) left bottom,var(--glint) right top,
+    var(--glint) left top,var(--glint) right bottom,var(--glint) left bottom,var(--glint) right top;
+  background-size:2.5rem 1px,2.5rem 1px,2.5rem 1px,2.5rem 1px,1px 2.5rem,1px 2.5rem,1px 2.5rem,1px 2.5rem;
+  background-repeat:no-repeat;
+}
+.astrolabe {
+  width:100%; height:100%; position:absolute; inset:0; color:#ffae91; opacity:.39; pointer-events:none;
+  background:radial-gradient(circle,#f6917636,transparent 54%);
+}
+.tree-complete .astrolabe { color:#ffda86; opacity:.52; background:radial-gradient(circle,#e59b2955,transparent 60%); }
+.tree-node { transition:color .2s,box-shadow .2s,border-color .2s }
+.tree-node:not(.tree-root)[data-state=owned]::after {
+  content:"";position:absolute;width:17%;aspect-ratio:1;transform:rotate(45deg);background:currentColor;
+}
+.tree-node:not([aria-disabled=true]):hover,.tree-node:focus-visible { box-shadow:0 0 0 4px #f2c68744,0 0 22px #fca97c99 }
+.tree-node[data-state=preview]{background:#221f2d;color:#847a8b}
+.tree-node[data-state=available][aria-disabled=false]{color:#fff2d2;outline:2px solid #f1ae85;outline-offset:3px}
+.realm-stage { position:relative; margin:1rem auto 0; width:100%; align-content:center; padding:4rem 1rem 8rem; }
+.portal-defs {position:absolute;pointer-events:none}
+.portal-group { --seal:#ffa891; --mist:#e95442; }
+.realm-beta { --seal:#d6afff; --mist:#9161ee; }
+.realm-stage .realm-gate,.realm-stage:has(.realm-beta:not([hidden])) .realm-gate {
+  color:var(--seal); width:min(16rem,70%); border:0; border-radius:50%; padding:0;
+  background:radial-gradient(circle,#201522 8%,#291b2c 32%,#161220 68%,#1e1726 70%);
+  box-shadow:0 0 3.2rem color-mix(in srgb,var(--mist) 24%,transparent);
+}
+.realm-stage .realm-gate::before {
+  content:""; position:absolute;inset:0; border-radius:50%; pointer-events:none;
+  background:radial-gradient(circle,transparent 20%,var(--mist) 44%,transparent 69%);opacity:.34;
+  transition:opacity .35s;
+}
+.realm-stage .realm-gate:is(:hover,:focus-visible,[data-state=active])::before { opacity:.65; }
+.realm-stage .realm-gate[data-state=locked]{color:#d9b786;--mist:#ab7047}
+.realm-stage .realm-gate:disabled{opacity:.45;cursor:default}
+.realm-stage .realm-gate .portal-ring{width:40%;border-color:currentColor;opacity:.6}
+.portal-ornament{width:100%;position:absolute;inset:0;overflow:visible;pointer-events:none}
+.portal-dial{transform-origin:center;opacity:.76}
+.portal-alpha { position:relative; font-size:clamp(1.8rem,5vw,4rem); }
+.realm-gate[data-state=active] .portal-alpha {color:#fff0bf}
+.realm-stage .realm-details { top:calc(100% + 3rem); width:min(32rem,94%);z-index:4; }
+.realm-beta .realm-details h3 { color:#dfc3ff }
+#enchant-progress { font: .9rem var(--serif);color:#efb29e; margin:.8rem 0; }
+#enchant-progress[data-ready=true] { color:#b5e4d6; }
+.en-star[data-ready=true] .en-ring { stroke-width:2.4; opacity:1; }
+.en-star[data-ready=true] .en-halo {opacity:.28}
+#enchant-detail {position:sticky;bottom:1rem;z-index:2;pointer-events:none}
+@media (prefers-reduced-motion:no-preference) {
+  .portal-dial { animation:tree-revolution 64s linear infinite }
+  .realm-beta .portal-dial { animation-direction:reverse; animation-duration:78s }
+  .realm-gate:disabled .portal-dial,.realm-gate[data-state=locked] .portal-dial { animation-play-state:paused }
+  .tree-root::before {content:"";position:absolute;inset:-.8rem;border-radius:50%;border:1px solid;pointer-events:none;animation:root-pulse 4s ease-out infinite}
+  @keyframes root-pulse {from{transform:scale(.86);opacity:.76}to{transform:scale(1.25);opacity:0}}
+}
+@media (prefers-reduced-motion:reduce){.tree-complete .tree-orbit{animation:none}}
+@media(max-width:720px){
+  .realm-stage:has(.realm-beta:not([hidden])) {grid-template-columns:1fr;gap:5rem;padding:4rem 1rem;}
+  .realm-stage .realm-gate,.realm-stage:has(.realm-beta:not([hidden])) .realm-gate {width:min(10rem,70%)}
+  .realm-stage .realm-details{font-size:.8rem;top:calc(100% + 1.2rem)}
+  .realm-beta #beta-realm-details{top:auto;bottom:calc(100% + 1.2rem)}
+}
+
 </style></head>
 <body>
 <script type="application/json" id="pages-beta-cutover">{"manual":"0","market":{"beta":3,"betaCarry":"0","gamma":1,"revision":147420314,"spent":"0","earned":"100000000000","stickyAlphaAt":null,"alphaAutomation":752,"alphaClickBoost":752,"alphaUpgradeDiscount":425,"betaRetention":true,"betaAutomation":true,"betaAutoEnabled":false,"betaPriceReduction":15,"betaAutoAt":null,"a4Earned":true,"peakGamma":412,"gammaAlphaBoost":true,"gammaFreeBeta":true,"freeBetaOrders":0,"freeBetaUnits":0,"gammaBatchBoost":true,"alphaClickLevelUnlock":true,"alphaDiscountLevelUnlock":true,"betaClickProduction":true,"betaAutomationSpeed":13,"gammaBulkPurchase":true,"gammaKeepsResources":true,"freeBetaOrderCredit":0,"inRealm":false,"realmRunPeak":0,"realmActivityAt":null,"realmTwelveAt":null,"alchemyAlphaMax":20,"alchemyAlpha":1821,"peakOutsideAlpha":"28149855915314779678935517367714926263917026061623576987548662010497217352414873169220188158104008626361938980372627060378471406523950170543961199962734007586770531590770609263734840201089472043427052441036058473680431033647619806472667031616331175215568390495807476860089034943218202941019813872833734785106932480898114449454229462594807122192209432558233325643739589604366122403666216381188227368297531994612366933076072754246385082326994592863883873077265132159825703325274941434011549993815542509975563648247976938092278034372547950636335943089586202396571567772458074057853980356385525231964541795334259380213626723132263565210500409580939934553843208074274020323883007556160885790328706784547781972510162789052560009590107548180322840790851765753415543061571849499496597608800578223778001661983108309054985313607616258961326552427504365720355813777002104730354124210531050339327304856724038299079275951708285019741382487909846565266531225227852422931930253052681409576885926951035206972629395564157360251867954684527221856321435847767333833641113803184996821466495301859523696477671264933310374523482551648174423776499261387537291459850425801298794650240451854297139612583490514891345957733027022698348240779475291110065606183036467144976481708345066674124531666450926802095113978053465337045862282212884218896207475049837644852945145647716823119296253950387248376570442451055255919575573781382018790474334672843646759416619433423566784786879177819891041305832874410316935617444825664114339561519561042694862276166484781526975620448807036304280444831011467036375945226963042210128079069952710892568897922469185365149567713199575045969886917602526357786264011432338020844001071788758369747556942462847216914536697715149436080184507583443958017783888764792277483686374997545343234030922416805132706403140860197818909489323591515374793013346773091959841372359265425663929440365878738641154650166949917431322105625767743262438351921334435551635608959095593338087062338974149791674736173838292049672118229893821548386101941681679489140533553250285296688442858011686183134354876569664517855418326315266586166738155638114607982756525012881724181522254582060688347288009110786252568343398774261934272173968130187088094997564154598270919105268064501973182569920909413681283031886371867062698461744242544630441803547775129996640360843382514180803192931349858910630286783981772431748325077399841064223563428031754813923111296738826180052754788191443027836099783985690449711555328424042279584563278530707188166137617483822277355714779703174418822351433615545671292966026638460613743411854892216912837016339048145709557041417226631832113184009689642087947195804009404002990990026676210508619139197206706943037903135028472254739781201933891982925096239916590468456087077745912930126184639928369416967482847655108363702879838385375969562374554414828325502974692967371204548456091219626585707337529546848714161370594524944347992817941423093728586717908777340841034338576887995577774033967356221577493554090506675592486737941139279751621443252486081187498902871201957936437622333303014144680838150239542268292660183824260437871129642607943661360679503725901750103640073317015350498273350778984203165122115796361","peakOutsideBeta":24817510,"peakOutsideGamma":412,"peakAlchemyAlpha":3642,"alchemyAlphaSpent":192,"alchemyAlphaCleared":5154,"alchemyAlphaRestored":1602,"treeRoot":true,"treeUpgrades":["ss-1","ss-2","ss-3","ss-1-2","ss-1-3","ss-2-3","ss-1-23","ss-2-13","ss-3-12","ss-4-1","ss-4-2","ss-4-3"],"a7Earned":true,"inBetaRealm":false,"deltaSeen":true,"delta":5,"betaGrantOverflow":0,"deltaUpgrades":["beta","beta2","beta6","beta7","outsideBetaIncome"],"legacyEm13PaidWithGamma":false,"charges":{"alpha":10,"beta":2,"gamma":1},"enchants":{},"betaPaidUnits":0,"betaStartLevel":13,"alchemyBeta":1,"alchemyBetaMax":1,"alphaFoundation":true,"betaFlow":true,"gammaExpansion":10,"flowWork":"0"}}</script>
@@ -1232,7 +1326,7 @@ kbd {
     window.addEventListener("alchemy:ready", () => { ready = true; revealGame(); }, { once: true });
     window.addEventListener("alchemy:startup-error", event => failed("进度初始化失败：" + (event.detail || "未知错误")), { once: true });
     theme.rel = "stylesheet";
-    theme.href = "./alchemy.css?asset=37a6dc33ac2d";
+    theme.href = "./alchemy.css?asset=8a9f3ea12324";
     theme.onload = () => { styled = true; revealGame(); };
     theme.onerror = () => failed("样式加载失败：alchemy.css");
     if (document.getElementById("embedded-theme")) {
@@ -1241,7 +1335,7 @@ kbd {
   })();
 </script>
   <div class="backdrop" aria-hidden="true">
-    <img data-src="./starfield.png?asset=37a6dc33ac2d" decoding="async" fetchpriority="low" alt="" draggable="false">
+    <img data-src="./starfield.png?asset=8a9f3ea12324" decoding="async" fetchpriority="low" alt="" draggable="false">
   </div>
 
   <div class="game" hidden>
@@ -1365,7 +1459,7 @@ kbd {
               <strong><span class="al-code">AL21</span> 保留 β</strong><span>每次 γ 重置后保留 1 β</span><span class="upgrade-status"></span>
             </button>
             <button id="upgrade-betaAutomation" class="upgrade-card" type="button">
-              <strong><span class="al-code">AL22</span> 自动购买 β</strong><span>α足够时，自动获取β。</span><span class="upgrade-status"></span>
+              <strong><span class="al-code">AL22</span> 自动购买 β</strong><span>α 足够时自动购买 β。</span><span class="upgrade-status"></span>
             </button>
             <button id="upgrade-betaPriceReduction" class="upgrade-card" type="button">
               <strong><span class="al-code">AL23</span> 降低 β 起价</strong>
@@ -1393,8 +1487,8 @@ kbd {
             </button>
             <button id="upgrade-gammaFreeBeta" class="upgrade-card" type="button" disabled>
               <strong><span class="al-code">AL32</span> 免费购买 β</strong>
-              <span>每持有 1 γ，每轮可免费购买 1 笔 β。免费获得的 β 不计入涨价基数。</span>
-              <span>购买 β 炼金升级时自动触发 γ 级重置。</span>
+              <span>每 γ 免费购买 1 次 β，不计入涨价。</span>
+              <span>购买 β 升级触发 γ 级重置。</span>
               <span class="upgrade-status">封锁 · 需购买 AL31</span>
             </button>
             <button id="upgrade-gammaBatchBoost" class="upgrade-card" type="button" disabled>
@@ -1408,7 +1502,7 @@ kbd {
             <button id="upgrade-gammaKeepsResources" class="upgrade-card" type="button" data-a4-upgrade hidden disabled>
               <strong><span class="al-code">AL35</span> 保留前置资源</strong><span>购买 γ 时保留资源。</span><span class="upgrade-status"></span>
             </button>
-            <button id="upgrade-gammaExpansion" class="upgrade-card" type="button" hidden><strong><span class="al-code">AL36</span> 扩展炼金术</strong><span>根据 <span id="gamma-expansion-source">γ</span> 提高 AL11、AL12、AL13 的等级上限，并自动购买 AL11、AL12。</span><span class="upgrade-status"></span></button>
+            <button id="upgrade-gammaExpansion" class="upgrade-card" type="button" hidden><strong><span class="al-code">AL36</span> 扩展炼金术</strong><span>根据 <span id="gamma-expansion-source">γ</span> 提高 AL11、AL12、AL13 的等级上限，并自动购买 AL11、AL12。<span id="late-expansion" hidden>缓解千级后的效果衰减。</span></span><span class="upgrade-status"></span></button>
           </div>
         </section>
         </div>
@@ -1424,27 +1518,44 @@ kbd {
             <button type="button" class="upgrade-card" data-delta="outside7" hidden><strong>Em-1-7</strong><span>根据 α 注能次数，增强 AL13 的价格折扣。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="outsideOmega" hidden><i class="omega-mark" aria-hidden="true">Ω</i><strong>Ω1</strong><span>获得 1 Ω。</span><span class="upgrade-status"></span></button></section>
           <section class="delta-domain domain-alpha"><h4><i aria-hidden="true">α</i>炼金秘境 α</h4><button type="button" class="upgrade-card" data-delta="alpha"><strong>Em-2-1</strong><span>根据持有的炼金因子 α，削弱秘境内 γ 价格软上限。</span><span class="upgrade-status"></span></button>
-            <button type="button" class="upgrade-card" data-delta="alpha2"><strong>Em-2-2</strong><span>退出秘境时，炼金因子 α 收益 ×2。</span><span class="upgrade-status"></span></button>
+            <button type="button" class="upgrade-card" data-delta="alpha2"><strong>Em-2-2</strong><span>炼金 α 收益 ×2。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alpha3"><strong>Em-2-3</strong><span>根据炼金因子 α 数量，提高本秘境内 αmax 的效果。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alpha4"><strong>Em-2-4</strong><span>根据本区域已购升级数，大幅削弱资源衰减速度指数。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alpha5"><strong>Em-2-5</strong><span>AL36 改按秘境外最高 γ 生效，购买 Em-1-1 后可在 α 秘境解封。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alpha6" hidden><strong>Em-2-6</strong><span>在 α 秘境完全解禁 AL25。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alpha7" hidden><strong>Em-2-7</strong><span>本秘境内按炼金因子 α 数量生效的升级，改用历史最高持有量。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="alphaOmega" hidden><i class="omega-mark" aria-hidden="true">Ω</i><strong>Ω2</strong><span>获得 1 Ω。</span><span class="upgrade-status"></span></button></section>
-          <section class="delta-domain domain-beta"><h4><i aria-hidden="true">β</i>炼金秘境 β</h4><button type="button" class="upgrade-card" data-delta="beta"><strong>Em-3-1</strong><span>根据本区域已购升级数，增加 β。</span><span class="upgrade-status"></span></button>
+          <section class="delta-domain domain-beta"><h4><i aria-hidden="true">β</i>炼金秘境 β</h4><button type="button" class="upgrade-card" data-delta="beta"><strong>Em-3-1</strong><span>本区每项升级 +1 β。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="betaAutoAlpha"><strong>Em-3-2</strong><span>AL11 在 β 秘境以 1% 等级结算自动 α 收益。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="beta2"><strong>Em-3-3</strong><span>解禁本秘境内炼金因子 αmax 的效果。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="beta3"><strong>Em-3-4</strong><span>每持有 1 个未花费的 δ，Em-3-1 每项升级额外增加 1 β。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="betaChargeGrant"><strong>Em-3-5</strong><span>根据累计注能次数，获得等量 β。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="beta6" hidden><strong>Em-3-6</strong><span>解禁本秘境的 β 购买权，起价大幅提高。</span><span class="upgrade-status"></span></button>
             <button type="button" class="upgrade-card" data-delta="beta7" hidden><strong>Em-3-7</strong><span>本秘境内解禁 AL12，降低其每级效果基数。</span><span class="upgrade-status"></span></button>
-            <button type="button" class="upgrade-card" data-delta="betaOmega" hidden><i class="omega-mark" aria-hidden="true">Ω</i><strong>Ω3</strong><span>获得 1 Ω。</span><span class="upgrade-status"></span></button></section><section class="delta-domain domain-special" id="omega-domain" hidden><h4><i>Ω</i>特殊</h4><button type="button" class="upgrade-card" data-delta="omega" hidden><strong>Ω-0</strong><span>解锁三个区域的 Ω 子升级。</span><span class="upgrade-status"></span></button><button type="button" class="upgrade-card" data-delta="omegaOne" hidden><strong>Ω-1</strong><span>为 Ω 提供一个效果，并使 Ω 子升级每级基础价格 +1δ。</span><span class="upgrade-status"></span></button></section></div>
+            <button type="button" class="upgrade-card" data-delta="betaOmega" hidden><i class="omega-mark" aria-hidden="true">Ω</i><strong>Ω3</strong><span>获得 1 Ω。</span><span class="upgrade-status"></span></button></section><section class="delta-domain domain-special" id="omega-domain" hidden><h4><i>Ω</i>特殊</h4><button type="button" class="upgrade-card" data-delta="omega" hidden><strong>Ω-0</strong><span>解锁各区域的 Ω 升级。</span><span class="upgrade-status"></span></button><button type="button" class="upgrade-card" data-delta="omegaOne" hidden><strong>Ω-1</strong><span>Ω 降低注能倍率。重置 Ω 子升级，每级价格 +1δ。</span><span class="upgrade-status"></span></button></section></div>
         </section>
         </div>
         <section id="realm-alchemy" hidden>
-          <nav class="subnav tree-tabs" aria-label="炼金树"><button id="alpha-tree-tab" type="button" aria-pressed="true">α 炼金树</button><button id="enchant-tab" type="button" aria-pressed="false" hidden>β 附魔树</button></nav><div id="enchant-tree" hidden></div><div id="enchant-detail" hidden></div>
+          <nav class="subnav tree-tabs" aria-label="炼金树"><button id="alpha-tree-tab" type="button" aria-pressed="true">α 炼金树</button><button id="enchant-tab" type="button" aria-pressed="false" hidden>β 附魔树</button></nav><p id="enchant-progress" hidden></p><div id="enchant-tree" hidden></div><div id="enchant-detail" hidden></div>
           <div id="tree-viewport" tabindex="0" aria-label="α 炼金树，可拖动或按方向键移动">
             <div id="tree-plane">
+              <svg class="astrolabe" viewBox="-180 -180 360 360" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".65">
+                <defs>
+                  <g id="dial-petal">
+                    <path d="M0-122 Q-34-80 0-41 Q34-80 0-122 M0-90V-57"/>
+                    <path d="M0-101l3 5-3 5-3-5Z" fill="currentColor"/>
+                    <path d="M-4-162L0-172 4-162 0-152Z M0-150v6"/>
+                    <circle cy="-162" r="8"/>
+                  </g>
+                  <g id="dial-triad"><use href="#dial-petal"/><use href="#dial-petal" transform="rotate(30)"/><use href="#dial-petal" transform="rotate(60)"/></g>
+                </defs>
+                <circle r="40"/><circle r="45" stroke-dasharray=".8 3" stroke-width="2"/>
+                <circle r="107"/><circle r="112" stroke-width="3.5" stroke-dasharray=".65 5.214"/>
+                <circle r="125"/><circle r="158"/><circle r="165"/>
+                <circle r="161.5" stroke-width="4" stroke-dasharray=".6 3.628"/>
+                <use href="#dial-triad"/><use href="#dial-triad" transform="rotate(90)"/>
+                <use href="#dial-triad" transform="rotate(180)"/><use href="#dial-triad" transform="rotate(270)"/>
+              </svg>
               <button class="tree-node tree-root" id="tree-root" type="button" data-ss="ss-0" aria-label="ss-0" aria-describedby="tree-detail">α</button>
               <div class="tree-orbit">
                 <svg class="tree-circle" viewBox="-180 -180 360 360" aria-hidden="true">
@@ -1485,8 +1596,32 @@ kbd {
 
       <section id="realm-view" aria-labelledby="realm-heading" hidden>
         <h2 id="realm-heading">秘境区域</h2>
-        <div class="realm-stage"><div class="portal-group">
+        <div class="realm-stage">
+          <svg width="0" height="0" class="portal-defs" aria-hidden="true">
+            <defs>
+              <g id="portal-spire" stroke="currentColor" stroke-width=".8" fill="none">
+                <path d="M-68-73Q-18-90 0-141 Q18-90 68-73M-47-89L0-121 47-89M0-147V-93"/>
+                <path fill="currentColor" d="M0-142l4 12-4 12-4-12Z"/>
+                <circle cy="-104" r="4"/><circle cy="-111" r="1.2" fill="currentColor"/>
+              </g>
+              <g id="portal-frame" fill="none" stroke="currentColor" stroke-width=".7">
+                <circle r="98"/><circle r="93"/><circle r="81"/>
+                <circle r="86" stroke-width="6" stroke-dasharray=".8 4.829"/>
+                <use href="#portal-spire"/><use href="#portal-spire" transform="rotate(180)"/>
+                <path d="M-90-38L-116 0-90 38M90-38L116 0 90 38M-130 0h45M85 0h45"/>
+                <path fill="currentColor" d="M-115-5l10 5-10 5-10-5Z M115-5l10 5-10 5-10-5Z"/>
+              </g>
+            </defs>
+          </svg>
+          <div class="portal-group">
           <button type="button" id="realm-portal" class="realm-gate" aria-label="炼金秘境 α" aria-describedby="realm-details">
+            <svg aria-hidden="true" class="portal-ornament" viewBox="-100 -100 200 200">
+              <use href="#portal-frame"/>
+              <g class="portal-dial" stroke="currentColor" fill="none" stroke-width=".8">
+                <path d="M0-77L66.7 38.5H-66.7Z M0 77L-66.7-38.5H66.7Z"/>
+                <circle r="49"/><circle r="72" stroke-dasharray="1 11.565" stroke-width="3"/>
+              </g>
+            </svg>
             <span class="portal-ring" aria-hidden="true"></span>
             <span id="realm-seal" class="portal-lock" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i></span>
             <span id="realm-glyph" class="portal-alpha" aria-hidden="true" hidden>α</span>
@@ -1495,8 +1630,8 @@ kbd {
             <h3>炼金秘境 α</h3>
             <p id="realm-requirement">解锁条件　1e75 α</p>
             <div id="realm-rules" hidden>
-              <p>进入秘境后，重置所有 γ，<span id="realm-al11-rule">禁用 AL11、AL22、AL35</span>。大幅削弱 AL12。α 获取量根据 α 数量获得减益。</p>
-              <p>退出秘境时，根据本轮最高 γ 和当前 γ，分别结算炼金因子 α<sub>max</sub> 和炼金因子 α。本轮获得至少 1 γ 后退出，即可完成一次秘境。</p>
+              <p><span id="realm-start">γ 清零</span>，<span id="realm-al11-rule">禁用 AL11、AL22、AL35</span>。削弱 AL12。<span id="alpha-decay">α 越多，收益越低。</span></p>
+              <p>最高 γ 更新 α<sub>max</sub>，退出时按当前 γ 结算炼金 α。</p>
             </div>
             <p id="realm-action-hint"></p>
             <p id="realm-receipt" role="status" hidden></p>
@@ -1504,15 +1639,23 @@ kbd {
         </div>
         <section id="realm-beta" class="portal-group realm-beta" aria-labelledby="realm-beta-title" hidden>
           <button type="button" id="beta-portal" class="realm-gate realm-gate-beta" aria-label="炼金秘境 β" aria-describedby="beta-realm-details">
-            <span class="portal-ring"></span>
+            <svg aria-hidden="true" class="portal-ornament" viewBox="-100 -100 200 200">
+              <use href="#portal-frame"/>
+              <g class="portal-dial" stroke="currentColor" fill="none" stroke-width=".8">
+                <ellipse rx="48" ry="76"/><ellipse rx="48" ry="76" transform="rotate(60)"/>
+                <ellipse rx="48" ry="76" transform="rotate(120)"/>
+                <circle r="69" stroke-dasharray="2 16.064" stroke-width="3"/>
+              </g>
+            </svg>
+            <span class="portal-ring" aria-hidden="true"></span>
             <span class="portal-alpha">β</span>
           </button>
           <div class="realm-details" id="beta-realm-details">
             <h3 id="realm-beta-title">炼金秘境 β</h3>
-            <p>进入秘境后，重置资源，保留 1 β。禁用 α 点击、AL23。<span id="beta-exchange-rule"></span><span id="beta-al11-rule">AL11 已禁用。</span><span id="beta-alpha-max-rule">炼金因子 α<sub>max</sub> 的效果已禁用。</span>解锁魔法因子 δ。</p>
-            <p>所有资源持有数量具有硬上限。资源达到上限后可保留资源并注能 δ，可在魔法炼金区域进入 δ 升级页。</p>
-            <p>退出秘境时，根据本轮最高 γ 和当前 γ，分别结算炼金因子 β<sub>max</sub> 和炼金因子 β。</p>
-            <p id="beta-gamma-growth" hidden>持有的炼金因子 β 越多，本轮首个 γ 越贵。从第 2 个 γ 起，提高炼金因子 αmax 可缓和价格涨幅。超出 βmax 越多，本轮新 γ 越贵。首次挑战 13γ 时，完善 β 附魔树可减轻涨价。</p><p id="beta-realm-hint"></p><p id="beta-receipt" role="status"></p>
+            <p>重置资源，保留 1 β。禁用 α 点击和 AL23。<span id="beta-exchange-rule"></span><span id="beta-al11-rule">AL11 已禁用。</span><span id="beta-alpha-max-rule">炼金因子 α<sub>max</sub> 的效果已禁用。</span>解锁魔法因子 δ。</p>
+            <p>资源满时可注能 δ，不消耗资源。</p>
+            <p>最高 γ 更新 β<sub>max</sub>，退出时按当前 γ 结算炼金 β。</p>
+            <p id="beta-gamma-growth" hidden>炼金 β 提高首个 γ 的价格，秘境外 α 纪录可缓解。提高 αmax、βmax 及附魔进度可降低后续价格。</p><p id="beta-realm-hint"></p><p id="beta-receipt" role="status"></p>
           </div>
         </section>
         </div>
@@ -1669,7 +1812,15 @@ const upgradePrices = new Map([
   ["alphaDiscountLevelUnlock", (_, scale) => 10n ** 45n * scale],
   ["betaRetention", 800n],
   ["betaAutomation", 800n],
-  ["betaPriceReduction", market => 800n * 2n ** BigInt(market.betaPriceReduction ?? 0) * 21n ** BigInt(Math.max(0,market.betaPriceReduction-12)) / 20n ** BigInt(Math.max(0,market.betaPriceReduction-12))],
+  ["betaPriceReduction", market => {
+    const level = BigInt(market.betaPriceReduction ?? 0);
+    if (level <= 17n) {
+      const extra = level > 12n ? level - 12n : 0n;
+      return 800n * 2n ** level * 21n ** extra / 20n ** extra;
+    }
+    // Match the previous marginal price, then grow in absolute increments.
+    return 133827821n * (level - 11n) ** 5n / 6n ** 5n;
+  }],
   ["betaClickProduction", 2197n],
   ["betaAutomationSpeed", market => {
     const level = BigInt(market.betaAutomationSpeed ?? 0);
@@ -1801,6 +1952,23 @@ const AlchemyEconomy = {
     if (!target || level >= 3) return null;
     return this.deltaCosts[target] * 2 ** level;
   },
+  // One research curve across all three branches. Derive the index from
+  // permanent purchases so old saves and delta refunds need no migration.
+  enchantPeaks: [
+    1000, 1500, 2000, 2500, 3000, 3600, 4400,
+    5500, 7100, 9600, 13500, 20000, 29000, 41000,
+    57000, 72000, 90000, 112000, 139000, 172000, 210000,
+    265000, 340000, 435000, 550000, 690000, 855000, 1060000,
+    1300000, 1580000, 1910000, 2310000, 2770000, 3300000, 3900000,
+    4600000, 5400000, 6350000, 7450000, 8650000, 10000000, 11600000,
+    13600000, 15900000, 18700000, 21900000, 25600000, 30200000, 35500000,
+    41600000, 48800000, 57200000, 67000000, 78400000, 91800000, 107400000,
+    125600000, 147000000, 172000000, 200000000, 234000000, 274000000, 320000000
+  ],
+  enchantCount(m) {
+    return Object.values(m.enchants ?? {}).reduce((sum, level) => sum + level, 0);
+  },
+  enchantPeak(m) { return this.enchantPeaks[this.enchantCount(m)] ?? null; },
   purchaseEnchant(manual,m,now,id) {
     if (!Object.prototype.hasOwnProperty.call(this.enchantNodes, id) || !m.alchemyBetaMax) return null;
     const [,region,step] = id.split("-");
@@ -1809,7 +1977,8 @@ const AlchemyEconomy = {
     const previous = "En-"+region+"-"+(+step-1);
     if (+step > 1 && Number(m.enchants?.[previous] || 0) < 3) return null;
     const price = this.enchantPrice(m, id);
-    if (price === null || m.alchemyBeta < price) return null;
+    const peak = this.enchantPeak(m);
+    if (price === null || m.alchemyBeta < price || peak === null || !(m.peakAlchemyAlpha >= peak)) return null;
     const next = this.settlePurchase(m,now,manual);
     next.alchemyBeta = this.roundAlchemyAlpha(next.alchemyBeta - price);
     next.enchants = {...m.enchants,[id]:level+1};
@@ -1882,10 +2051,36 @@ const AlchemyEconomy = {
     }
     return spent - (market.legacyEm13PaidWithGamma ? this.deltaCosts.outside3 : 0);
   },
-  alphaRealmReward(m) {
+  alphaRealmMultiplier(m, now = m.at) {
+    if (!m.deltaUpgrades.includes("alpha2")) return 1;
     const tier = this.emTier(m, "alpha2");
-    const multiplier = m.deltaUpgrades?.includes("alpha2") ? [2, 6, 24, 120][tier] : 1;
-    return this.roundAlchemyAlpha(m.gamma * multiplier);
+    if (tier < 3) return [2, 6, 24][tier];
+    // En-2-2 adds a sustained return on top of tier 2. Progress belongs
+    // to the run, not the last click, purchase, save or gamma reset.
+    const minutes = Math.max(0, now - (m.alphaAccrualAt ?? now)) / 60000;
+    const duration = minutes <= 4 ? minutes : 4 + 2 * (Math.sqrt(minutes - 3) - 1);
+    return 24 + Math.floor(this.enchantedAlphaMultiplier(m) * duration);
+  },
+  enchantedAlphaMultiplier(m) {
+    // Historical out-of-cycle saves may already have a record above 13.
+    const best = m.alchemyBetaMax;
+    const realm = m.inRealm ? m : {...m, inRealm:true, inBetaRealm:false};
+    const discount = Math.max(0, this.activeAlphaLevel(realm, "alphaUpgradeDiscount") - 169);
+    const factor = 5 * 1.8 ** (Math.min(13, best) - 1) * (1 + Math.log1p(Math.max(0, best - 13)));
+    return Math.round(30 * factor * (1 + discount / 720));
+  },
+  alphaRealmReward(m, now = m.at) {
+    const amount = m.gamma * this.alphaRealmMultiplier(m, now);
+    const goal = this.enchantPeak(m);
+    if (!goal || this.emTier(m,"alpha2") < 3 || m.alchemyAlpha + amount <= goal) return this.roundAlchemyAlpha(amount);
+    // Smooth only the extra tier-3 yield banked beyond the next goal.
+    // Apply the same integral across exits, so splitting a run cannot
+    // restart the curve. Never reduce the base tier-2 payout.
+    const room = Math.max(0, goal - m.alchemyAlpha);
+    const start = 1 + 2 * Math.max(0, m.alchemyAlpha / goal - 1);
+    const extra = amount - room;
+    const bank = 2 * extra / (start + Math.sqrt(start * start + 4 * extra / goal));
+    return this.roundAlchemyAlpha(Math.max(m.gamma * 24, room + bank));
   },
   deltaRegions: { outside: "outside", outside2: "outside", outside3: "outside", outside4: "outside", outsideBetaIncome: "outside",
     alpha: "alpha", alpha2: "alpha", alpha3: "alpha", alpha4: "alpha", alpha5: "alpha",
@@ -1914,8 +2109,10 @@ const AlchemyEconomy = {
   },
   updateBetaGrant(previous, next) {
     if (!next.inBetaRealm) return;
-    const total = Math.max(0, next.beta + next.betaGrantOverflow + this.betaRealmGrant(next) - this.betaRealmGrant(previous));
-    next.beta = Math.min(total, Number(this.resourceCap(next, "beta")), this.betaCapacity(next));
+    const available = next.beta + next.betaGrantOverflow;
+    const change = this.betaRealmGrant(next) - this.betaRealmGrant(previous);
+    const total = Math.max(0, Math.min(Number.MAX_SAFE_INTEGER, available + change));
+    next.beta = Math.min(total, this.betaCapacity(next));
     next.betaGrantOverflow = total - next.beta;
   },
   deltaKinds: ["alphaFoundation", "betaFlow", "gammaExpansion"],
@@ -1973,10 +2170,9 @@ const AlchemyEconomy = {
   extendedAlphaMax: 169,
   betaPriceReductionMax: 13,
   betaAutomationSpeedMax: 13,
-  // Keep beta holdings and fixed-point exponential quotes within the supported range.
-  maxBeta: 120 * (1024 + 16),
+  // Outside the beta realm, holdings are limited only by exact integer storage.
   betaCapacity(market) {
-    return Math.min(Number.MAX_SAFE_INTEGER,this.maxBeta * 2 ** Math.max(0, (market.betaPriceReduction ?? 0) - 7));
+    return market.inBetaRealm ? Math.min(Number.MAX_SAFE_INTEGER, Number(this.resourceCap(market, "beta"))) : Number.MAX_SAFE_INTEGER;
   },
   empty() {
     return { beta: 0, betaCarry: "0", gamma: 0, revision: 0, spent: "0", earned: "0", at: 0, stickyAlphaAt: null,
@@ -1986,7 +2182,7 @@ const AlchemyEconomy = {
       gammaFreeBeta: false, freeBetaOrders: 0, freeBetaUnits: 0, gammaBatchBoost: false,
       alphaClickLevelUnlock: false, alphaDiscountLevelUnlock: false, betaClickProduction: false, betaAutomationSpeed: 0,
       gammaBulkPurchase: false, gammaKeepsResources: false, freeBetaOrderCredit: 0,
-      realmOpensAt: 0, inRealm: false, realmRunPeak: 0, realmActivityAt: null, realmTwelveAt: null, alchemyAlphaMax: 0, alchemyAlpha: 0,
+      realmOpensAt: 0, inRealm: false, realmRunPeak: 0, alphaAccrualAt: null, realmActivityAt: null, realmTwelveAt: null, alchemyAlphaMax: 0, alchemyAlpha: 0,
       peakOutsideAlpha: "0", peakOutsideBeta: 0, peakOutsideGamma: 0, peakAlchemyAlpha: 0, peakAlchemyBeta: 0,
       alchemyAlphaSpent: 0, alchemyAlphaCleared: 0, alchemyAlphaRestored: 0, treeRoot: false, treeUpgrades: [], a7Earned: false,
       inBetaRealm: false, deltaSeen: false, delta: 0, betaGrantOverflow: 0, deltaUpgrades: [], legacyEm13PaidWithGamma: false,
@@ -2044,7 +2240,12 @@ const AlchemyEconomy = {
     const extra = BigInt(Math.max(0, level - 7));
     if (!extra) return this.betaBase(gamma);
     const late = extra - 1n;
-    return pricePrecision + (this.betaBase(gamma) - pricePrecision) * 4n * 13n ** late / (5n * 20n ** late);
+    const rise = this.betaBase(gamma) - pricePrecision;
+    if (level <= 18) return pricePrecision + rise * 4n * 13n ** late / (5n * 20n ** late);
+    // Keep the exponent reduction per lifetime investment in line with the
+    // original 2.1x schedule. Raw level still boosts AL26 and stocking.
+    const equivalent = 10 + 5 * Math.log1p((level - 18) / 6) / Math.log(2.1);
+    return pricePrecision + rise * BigInt(Math.round(8e15 * 0.65 ** equivalent)) / 10000000000000000n;
   },
   keepsLowerFactors(market) { return market.gammaKeepsResources && !market.inRealm && !market.inBetaRealm; },
   canUseBetaAutomation(market) {
@@ -2064,6 +2265,7 @@ const AlchemyEconomy = {
     next.gamma = keep;
     next.realmRunPeak = keep;
     next.inRealm = true;
+    next.alphaAccrualAt = this.emTier(next, "alpha2") === 3 ? next.at : null;
     return this.resetLowerFactors(manual, next);
   },
   leaveRealm(manual, market, now) {
@@ -2073,6 +2275,7 @@ const AlchemyEconomy = {
   exitAlphaRealm(next) {
     next.alchemyAlphaMax = Math.max(next.alchemyAlphaMax, next.realmRunPeak);
     next.alchemyAlpha = this.roundAlchemyAlpha(next.alchemyAlpha + this.alphaRealmReward(next));
+    next.alphaAccrualAt = null;
     next.a7Earned = next.a7Earned || next.gamma >= this.realmGammaCap;
     next.inRealm = false;
     next.realmRunPeak = 0;
@@ -2101,7 +2304,7 @@ const AlchemyEconomy = {
     if (!market.alchemyBetaMax || (!market.alchemyBeta && !market.inRealm && !market.inBetaRealm)) return null;
     const next = this.settleProduction(market, now, manual);
     return { ...next, revision: next.revision + 1, alchemyBeta: 0, inRealm: false, inBetaRealm: false,
-      realmRunPeak: 0, realmActivityAt: null, realmTwelveAt: null, betaPaidUnits: 0, betaGrantOverflow: 0 };
+      realmRunPeak: 0, alphaAccrualAt: null, realmActivityAt: null, realmTwelveAt: null, betaPaidUnits: 0, betaGrantOverflow: 0 };
   },
   chargeDelta(manual, market, now, kind) {
     if (!market.inBetaRealm || !Object.prototype.hasOwnProperty.call(this.chargeRewards, kind)) return null;
@@ -2134,6 +2337,7 @@ const AlchemyEconomy = {
       next.betaPaidUnits = 0;
     }
     next.deltaUpgrades = [...next.deltaUpgrades, kind];
+    if (kind === "alpha2" && next.inRealm && this.emTier(next, kind) === 3) next.alphaAccrualAt = next.at;
     this.updateBetaGrant(market, next);
     return next;
   },
@@ -2190,13 +2394,18 @@ const AlchemyEconomy = {
     const held = BigInt(market.alchemyBeta ?? 0);
     const record = BigInt(Math.min(13, market.alchemyBetaMax ?? 0));
     const pressure = 12n * held + 6n * held ** 2n + 3n * held ** 3n;
-    return this.gammaPrice(0) + pressure * (169n + record ** 3n) / 169n;
+    // Use the digit count, never parse the full outside alpha record.
+    const orders = Math.max(0, (market.peakOutsideAlpha?.length ?? 0) - 10);
+    const relief = record ? Math.floor(1000 * orders / (orders + 5500)) : 0;
+    return this.gammaPrice(0) + pressure * (169n + record ** 3n) * 1000n / (169n * BigInt(1000 + 2 * relief));
   },
   quoteGamma(market, now = market.at) {
     const priceAt = gamma => {
       if (market.inBetaRealm) {
         if (!gamma) return this.betaRealmFirstGammaPrice(market);
         const g = BigInt(gamma);
+        // The 14th gamma starts the next price curve. Its entry price is above
+        // the beta realm's supported holdings even after further infusions.
         if (g >= 13n) return 10n ** 16n * (g - 12n) ** 4n;
         // A fixed ladder in held beta. Infusing a resource never moves its goalpost.
         const base = 169n + 120n * g + 350n * g * g + 16n * g ** 4n;
@@ -2204,14 +2413,16 @@ const AlchemyEconomy = {
         const strain = Math.max(0, preparation - market.alchemyAlphaMax) / 6;
         const discovery = Math.max(0, gamma + 1 - market.alchemyBetaMax);
         const advance = discovery / (1 + Math.sqrt(market.alchemyBetaMax) / 4);
-        const weight = Math.ceil(1000 * (1 + strain * strain) * (1 + advance * advance));
+        const layers = this.enchantCount(market);
+        const shortfall = gamma >= 3 ? Math.max(0, 10 + 4 * gamma - layers) : 0;
+        const weight = Math.ceil(1000 * (1 + strain * strain) *
+          (1 + advance * advance + shortfall ** 2 / 6));
         // The last gate of the first cycle prices unfinished enchantment research.
         // The surcharge is a price, so players can still push it with other builds.
-        const missing = Object.keys(this.enchantNodes).length * 3 -
-          Object.values(market.enchants ?? {}).reduce((sum, level) => sum + level, 0);
+        const missing = this.enchantPeaks.length - layers;
         const unfinished = BigInt(missing);
         const capstone = g === 12n && market.alchemyBetaMax < 13
-          ? 650000n + 16000000n * unfinished ** 2n + 350000n * unfinished / (unfinished + 1n) : 0n;
+          ? 1350000n + 16000000n * unfinished ** 2n + 350000n * unfinished / (unfinished + 1n) : 0n;
         return (base * BigInt(weight) + 999n) / 1000n + 4n * g ** 4n * (g + 2n) + capstone;
       }
       if (market.inRealm && market.deltaUpgrades?.includes("alpha")) {
@@ -2253,7 +2464,7 @@ const AlchemyEconomy = {
     const price = priceAt(market.gamma);
     if (!market.gammaBulkPurchase || market.beta < price) return { price, count: 1 };
     let low = market.gamma;
-    let high = market.gamma + market.beta;
+    let high = Math.min(Number.MAX_SAFE_INTEGER - 1, market.gamma + market.beta);
 
     if (market.inBetaRealm) high = Math.min(high, Number(this.resourceCap(market, "gamma")) - 1);
     if (low > high) return null;
@@ -2261,7 +2472,7 @@ const AlchemyEconomy = {
       high = this.realmGammaCap - 1;
     }
     while (low < high) {
-      const middle = Math.ceil((low + high) / 2);
+      const middle = low + Math.ceil((high - low) / 2);
       const middlePrice = priceAt(middle);
       if (middlePrice !== null && middlePrice <= market.beta) low = middle;
       else high = middle - 1;
@@ -2294,7 +2505,12 @@ const AlchemyEconomy = {
   },
   amplifyBeta(market, units) {
     const best = market.alchemyBetaMax || 0;
-    return powerAlpha(units, 1 + 0.28 * best / (best + 1));
+    if (!best || units <= this.scale) return units;
+    const exponent = 1 + best * (0.018 + 0.012 * (best / (best + 13)));
+    const limit = BigInt(Number.MAX_SAFE_INTEGER) * this.scale;
+    if ((decimalLog(units) - 9) * exponent >= Math.log10(Number.MAX_SAFE_INTEGER)) return limit;
+    const amplified = powerAlpha(units, exponent);
+    return amplified > limit ? limit : amplified;
   },
   currentBetaYield(market) {
     return this.amplifyBeta(market,this.betaYield(market.gamma, market.gammaBatchBoost) * this.outsideBetaMultiplier(market) / this.scale);
@@ -2362,7 +2578,9 @@ const AlchemyEconomy = {
   effectLevel(m, kind) {
     const level = this.activeAlphaLevel(m, kind);
     if (level <= 1000) return level;
-    return 1000 + Math.floor(2 * (Math.sqrt(1 + level - 1000) - 1));
+    // Keep late AL36 useful after the price overtakes the level cap.
+    const expansion = m.alchemyBetaMax && this.expansionUnlocked(m) ? m.gammaExpansion : 0;
+    return 1000 + Math.floor((2 + expansion / 26) * (Math.sqrt(1 + level - 1000) - 1));
   },
   betaRealmClickBase(m) {
     return 1000 + Math.round([17, 20, 24, 30][this.emTier(m, "beta7")] * Number(this.foundation(m)) / 1000);
@@ -2689,7 +2907,9 @@ const AlchemyEconomy = {
     next.freeBetaOrders = 0;
     next.freeBetaUnits = 0;
     next.freeBetaOrderCredit = 0;
-    const earned = BigInt(next.earned);
+    // A reset cancels both sides of the old ledger. Avoid carrying tens of
+    // thousands of identical digits into the next realm before the next save.
+    const earned = next.earned.length >= compactAlphaDigits && !this.autoGammaActive(next) ? 0n : BigInt(next.earned);
     next.spent = String(manual + earned);
     const startingAlpha = clearAll || next.inBetaRealm ? 0n : this.gammaResetAlpha * this.scale;
     next.earned = String(earned + startingAlpha);
@@ -2738,7 +2958,23 @@ const AlchemyEconomy = {
     if (market.beta >= this.a4BetaGoal) market.a4Earned = true;
   },
   betaPriceAbove(market, alphaLimit) {
-    if (!market.inRealm || this.freeBetaRemaining(market) || alphaLimit < 0n) return false;
+    if (alphaLimit < 0n || (!market.inBetaRealm && this.freeBetaRemaining(market))) return false;
+    if (!market.inRealm) {
+      if (market.inBetaRealm) {
+        // Even the cheapest beta-realm path has full 6% steps after 169 paid units.
+        const stretch = market.betaPaidUnits - 169;
+        return stretch >= 12 && stretch >= 12 * alphaLimit.toString(2).length;
+      }
+      if (market.beta < 1000000) return false;
+      const { stock, level } = this.betaPriceInputs(market);
+      const growth = this.tailBase(market.gamma, level) - pricePrecision;
+      if (!growth || stock < 2) return false;
+      // Bernoulli's inequality gives a doubling block for the retained
+      // exponential term. Leave two extra doublings for quote rounding.
+      const block = (pricePrecision + growth - 1n) / growth;
+      const doublings = BigInt(stock - 1) / block;
+      return doublings >= BigInt(alphaLimit.toString(2).length + 2);
+    }
     // Late alpha-realm orders include 1.12 per beta beyond the eleventh gate.
     // Eight such steps more than double the quote. Compare this lower bound
     // by its bit length, without constructing a possibly enormous integer.
@@ -2762,6 +2998,13 @@ const AlchemyEconomy = {
       return halfSteps % 2n ? quote * floorSquareRoot(106n * pricePrecision ** 2n / 100n) / pricePrecision : quote;
     }
     if (this.freeBetaRemaining(market) > 0) return 0n;
+    const { pricedBeta, stock, level, enhanced } = this.betaPriceInputs(market);
+    const price = this.price(stock, market.gamma, level)
+      + (enhanced ? this.betaStartingPrice(market.betaStartLevel) - this.betaStartingPrice(level) : 0n);
+    if (!market.inRealm || !pricedBeta) return price;
+    return this.alphaRealmBetaPrice(market, now, price, pricedBeta, level);
+  },
+  betaPriceInputs(market) {
     const pricedBeta = Math.max(0, market.beta - (market.freeBetaUnits ?? 0));
     // AL26 uses this same marginal price in its conversion formula.
     let smoother = 1;
@@ -2779,9 +3022,10 @@ const AlchemyEconomy = {
     const enhanced = this.extendedBeta(market);
     const level = enhanced ? market.betaPriceReduction : Math.min(13,market.betaPriceReduction);
     const enhancement = enhanced ? 1 + this.emTier(market, "outside6") / 12 : 1;
-    const price = this.price(Math.floor(pricedBeta / (smoother * (enhanced ? 1 + level * enhancement / 52 : 1))), market.gamma, level)
-      + (enhanced ? this.betaStartingPrice(market.betaStartLevel) - this.betaStartingPrice(level) : 0n);
-    if (!market.inRealm || !pricedBeta) return price;
+    const stock = Math.floor(pricedBeta / (smoother * (enhanced ? 1 + level * enhancement / 52 : 1)));
+    return { pricedBeta, stock, level, enhanced };
+  },
+  alphaRealmBetaPrice(market, now, price, pricedBeta, level) {
     const extra = BigInt(Math.max(0, level - 7));
     // Price each stretch by the beta actually held, including an AL34 bulk run.
     // The first 169 beta share one curve on every run.
@@ -2864,7 +3108,7 @@ const AlchemyEconomy = {
     if (this.continuousBeta(market) || (market.inBetaRealm && !this.beta6Active(market))) return null;
     const bundle = this.betaBundle(market);
     const room = this.betaCapacity(market) - market.beta;
-    if (market.inBetaRealm) bundle.count = Math.min(bundle.count, room, Number(this.resourceCap(market, "beta")) - market.beta);
+    if (market.inBetaRealm) bundle.count = Math.min(bundle.count, room);
     return bundle.count <= 0 || bundle.count > room ? null : bundle;
   },
   quoteBeta(market, balance = 0n, now = market.at) {
@@ -2926,7 +3170,7 @@ const AlchemyEconomy = {
         const cost = this.upgradePrice(next, id);
         if (cost !== null) waitFor(cost - funds);
       }
-      const capacity = next.inBetaRealm ? Math.min(this.betaCapacity(next), Number(this.resourceCap(next, "beta"))) : this.betaCapacity(next);
+      const capacity = this.betaCapacity(next);
       const batch = this.currentBetaYield(next);
       const cooldown = next.betaAutomation ?
         Math.max(0, this.betaAutoReadyAt({ ...next, at: 0, betaAutoAt: 0 })) : 0;
@@ -2945,13 +3189,14 @@ const AlchemyEconomy = {
       if (this.continuousBeta(next) && next.beta < capacity) {
         if (!next.inBetaRealm && this.freeBetaRemaining(next)) waitFor(0n);
         else {
-          const maxWork = next.inRealm ? work + this.balance(manual, next, from + step) - funds : undefined;
+          const maxWork = next.inBetaRealm ? work + rate * BigInt(step) / 1000n :
+            work + this.balance(manual, next, from + step) - funds;
           const cost = unitCost(maxWork);
-          if (maxWork === undefined || cost <= maxWork) waitFor(cost - work);
+          if (cost <= maxWork) waitFor(cost - work);
         }
       }
       if (!this.continuousBeta(next) && this.canAutoBuy(next)) {
-        const maxFunds = next.inRealm ? this.balance(manual, next, from + step) : funds;
+        const maxFunds = this.balance(manual, next, from + step);
         const quote = this.betaPriceAbove(next, maxFunds) ? null : this.quoteBeta(next, funds);
         if (quote) {
           const gap = quote.price - funds;
@@ -2985,21 +3230,31 @@ const AlchemyEconomy = {
           // Requote at least once per old batch so AL23 and price growth still apply.
           let lots = Math.min(capacity - next.beta, Math.max(1, Number(batch / this.scale)), Number(work / cost));
           let debit = cost * BigInt(lots);
-          // Prices outside the realms rise monotonically. Skip whole groups
-          // only when even the upper bound costs a negligible fraction of work.
-          if (!next.inRealm && !next.inBetaRealm && work >= compactAlphaThreshold && debit * 1000000000000000n < work) {
+          // Outside, a huge AL26 conversion can span millions of batches.
+          // Use the last (highest) unit price as an upper bound. Refine large
+          // debits with right-endpoint sums, never issuing unfunded units.
+          if (!next.inRealm && !next.inBetaRealm && work >= debit * 128n && (work >= compactAlphaThreshold || next.alchemyBetaMax)) {
             const stride = lots;
-            const limit = Math.min(capacity-next.beta, stride * 4096);
+            const limit = Math.min(capacity-next.beta, Number(work / cost));
+            const upperAt = count => unitCost(work,{...next,beta:next.beta+count-stride});
+            const extreme = next.alchemyBetaMax && this.extendedBeta(next) && next.betaPriceReduction >= 18;
             for (let count = lots * 2; count <= limit; count *= 2) {
-              const upper = BigInt(count) * unitCost(undefined,{...next,beta:next.beta+count-stride});
-              if (upper * 1000000000000000n > work) break;
+              const upper = BigInt(count) * upperAt(count);
+              if (upper > work || (!extreme && upper * 1000000000000000n > work)) break;
               debit = upper;
               lots = count;
+            }
+            if (lots >= 2 * stride && debit * 1000000000n > work) {
+              const width = Math.max(stride, lots / 256);
+              debit = 0n;
+              for (let end = width; end <= lots; end += width) debit += BigInt(width) * upperAt(end);
             }
           }
           next.beta += lots;
           if (next.inBetaRealm) next.betaPaidUnits += lots;
-          next.revision += lots;
+          // Revision counts operations for validation. Preserve a safe
+          // integer even when processing old, very high production saves.
+          next.revision = Math.min(Number.MAX_SAFE_INTEGER - 1000000, next.revision + lots);
           work -= debit;
           yield;
         }
@@ -3119,7 +3374,7 @@ const AlchemyEconomy = {
       if (this.canAutoBuy(market)) {
         const bundle = this.betaBundleForPurchase(market);
         const latest = Math.min(instant, until);
-        const upperFunds = market.inRealm ? this.balance(manual, market, latest) : 0n;
+        const upperFunds = this.balance(manual, market, latest);
         if (bundle && !this.betaPriceAbove(market, upperFunds)) {
           const base = this.betaBasePurchasePrice(market);
           const at = this.firstAffordable(Math.max(cursor, this.betaAutoReadyAt(market)), latest, time => {
@@ -3318,11 +3573,12 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
         alphaClickTimes.some((time, index) => !isInteger(time) || time > savedAt ||
           (index > 0 && time < alphaClickTimes[index - 1])) ||
         ![m.beta, m.gamma, m.revision, m.at, peakGamma, realmOpensAt, realmRunPeak, alchemyAlphaMax].every(isInteger) || !isAlchemyCount(alchemyAlpha) ||
-        m.beta > economy.betaCapacity(m) || typeof inRealm !== "boolean" || typeof treeRoot !== "boolean" ||
+        typeof inRealm !== "boolean" || typeof treeRoot !== "boolean" ||
         (realmOpensAt && (highestGamma < economy.a5GammaGoal || realmOpensAt > savedAt + economy.realmUnlockMs)) ||
         ((inRealm || inBetaRealm) && (!realmOpensAt || m.gamma > realmRunPeak)) ||
         (realmTwelveAt !== null && (!isInteger(realmTwelveAt) || realmTwelveAt > m.at)) ||
         (realmActivityAt !== null && (!inRealm || !isInteger(realmActivityAt) || realmActivityAt > m.at)) ||
+        (m.alphaAccrualAt != null && (!inRealm || !isInteger(m.alphaAccrualAt) || m.alphaAccrualAt > m.at)) ||
         (!inRealm && !inBetaRealm && realmRunPeak !== 0) || realmRunPeak > highestGamma || alchemyAlphaMax > highestGamma ||
         (alchemyAlphaMax > 0 && !realmOpensAt) || ((alchemyAlpha || treeRoot) && !alchemyAlphaMax) ||
         typeof a7Earned !== "boolean" || (a7Earned && alchemyAlphaMax < economy.realmGammaCap) ||
@@ -3373,7 +3629,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
     records.peakAlchemyBeta = m.peakAlchemyBeta ?? late.alchemyBeta;
     if (!isInteger(records.peakAlchemyBeta) || records.peakAlchemyBeta < late.alchemyBeta ||
         !isCount(records.peakOutsideAlpha) || !isInteger(records.peakOutsideBeta) ||
-        records.peakOutsideBeta > economy.betaCapacity(m) || !isInteger(records.peakOutsideGamma) ||
+        !isInteger(records.peakOutsideGamma) ||
         records.peakOutsideGamma > highestGamma || !isAlchemyCount(records.peakAlchemyAlpha) ||
         records.peakAlchemyAlpha < alchemyAlpha) throw new Error("最高持有量记录异常");
     const peakMarket = { ...m, gamma: highestGamma, inRealm: false, alchemyAlpha, alchemyAlphaSpent, treeUpgrades };
@@ -3402,6 +3658,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
       realmRunPeak, realmTwelveAt: inRealm && m.gamma === 12 ? realmTwelveAt ?? m.at : null,
       realmActivityAt: inRealm ? realmActivityAt ?? m.at : null, alchemyAlphaMax, alchemyAlpha,
       alchemyAlphaSpent, treeRoot, treeUpgrades, a7Earned, ...late, ...records };
+    market.alphaAccrualAt = inRealm && economy.emTier(market, "alpha2") === 3 ? m.alphaAccrualAt ?? m.at : null;
     // Older saves could go beyond 13 gamma before the realm limit was enforced.
     if (data.version < 29) market.alchemyAlphaMax = Math.min(alchemyAlphaMax, economy.realmGammaCap);
     if (market.inRealm && data.version < 29) {
@@ -3718,7 +3975,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
   let lastFrame = -Infinity;
   function refresh(frameTime) {
     const stickyActive = state.market.stickyAlphaAt !== null;
-    if (!document.hidden && frameTime - lastFrame >= 100 && (state.market.beta || state.market.alphaAutomation || stickyActive || !document.getElementById("achievement-view").hidden)) {
+    if (!document.hidden && frameTime - lastFrame >= 100 && (state.market.beta || state.market.alphaAutomation || state.market.alphaAccrualAt != null || stickyActive || !document.getElementById("achievement-view").hidden)) {
       lastFrame = frameTime;
       paint(stickyActive);
     }
@@ -3728,6 +3985,7 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
 
   return {
     ready,
+    refreshStats: () => paint(),
     async increment() {
       if (state.market.inBetaRealm || state.market.stickyAlphaAt !== null || pendingClicks >= alphaClicksPerSecond) return false;
       const arrival = Date.now();
@@ -3800,8 +4058,9 @@ function createProgressStore(render, showStatus, showOffline, recoveryMode = fal
       return act(s => {
         const next = actions[action]?.call(economy, BigInt(s.manual), s.market, Date.now(), nodeId);
         if (!next) return false;
+        const reward = action === "leave" ? economy.alphaRealmReward(s.market, next.at) : 0;
         s.market = next;
-        return true;
+        return action === "leave" ? { reward } : true;
       }, true);
     },
     clearAlchemyBeta() {
@@ -3943,7 +4202,7 @@ function createRealmUI() {
       if (window.confirm("退出炼金秘境 β 并结算本轮？") && await store.realmAction("leaveBeta")) {
         byId("beta-receipt").textContent = "本轮获得 " + earned + " 炼金因子 β。";
       }
-    } else if (confirmEntry("进入炼金秘境 β？重置资源，从 1 β 起步。δ、升级、成就保留量和最高纪录保留。") && await store.realmAction("enterBeta")) {
+    } else if (confirmEntry("进入炼金秘境 β？重置资源，保留 1 β 和成就奖励。") && await store.realmAction("enterBeta")) {
       byId("beta-receipt").textContent = "";
       setView("magic");
     }
@@ -3994,18 +4253,18 @@ function createRealmUI() {
     "En-1-1": ["AL16 的效果作用于所有区域。", "AL26 的效果作用于所有区域。", "AL36 的效果作用于所有区域。"],
     "En-1-2": ["Em-1-2 效果增强。", "Em-1-2 效果进一步增强。", "β 价格涨幅按总注能次数削弱。"],
     "En-1-3": ["Em-1-3 倍率阈值降为 80 万 β。", "再降为 55 万 β。", "降为 30 万 β。"],
-    "En-1-4": ["Em-1-4 的 γ 价格软上限增强。", "进一步增强。", "达到最强。"],
+    "En-1-4": ["进一步降低 γ 涨幅。", "进一步增强。", "达到最强。"],
     "En-1-5": ["Em-1-5 的 αmax 增益增强。", "进一步增强。", "达到最强。"],
     "En-1-6": ["强化 AL23 的效果和等级上限。", "进一步增强。", "达到最强。"],
     "En-1-7": ["Em-1-7 的折扣增强。", "进一步增强。", "达到最强。"],
-    "En-2-1": ["Em-2-1 的 γ 价格折扣增强。", "进一步增强。", "达到最强，α 秘境可轻易获得大量 γ。"],
-    "En-2-2": ["炼金因子 α 收益再 ×3。", "再 ×4。", "再 ×5。"],
+    "En-2-1": ["Em-2-1 的 γ 价格折扣增强。", "进一步增强。", "大幅降低 γ 涨幅。"],
+    "En-2-2": ["炼金 α 收益 ×6。", "炼金 α 收益 ×24。", "βmax 提升炼金 α 收益。"],
     "En-2-3": ["Em-2-3 的 αmax 增益增强。", "进一步增强。", "达到最强。"],
     "En-2-4": ["β 价格不再随持有的魔法因子 α 数量增长。", "α 秘境内资源不再衰减。", "根据本区已购升级数，收益随挂机时间缓慢递增。"],
     "En-2-5": ["AL11、AL12 在 α 秘境中的效果增强。", "进一步增强。", "达到最强。"],
     "En-2-6": ["α 秘境自动购买 γ。", "进入 α 秘境时保留曾达到的最高 γ。", "该效果作用于秘境外。"],
     "En-2-7": ["按历史最高炼金 α 的 1.5 倍生效。", "按 2 倍生效。", "按 3 倍生效。"],
-    "En-3-1": ["升级给予的 β 数量 ×2。", "改为 ×3。", "给予的 β 也能吃到 γ 的批量加成。"],
+    "En-3-1": ["升级给予的 β 数量 ×2。", "改为 ×3。", "γ 批量加成也作用于赠送的 β。"],
     "En-3-2": ["AL11 在 β 秘境按 5% 结算。", "按 10% 结算。", "按 20% 结算。"],
     "En-3-3": ["β 秘境 αmax 效果增强。", "进一步增强。", "达到最强。"],
     "En-3-4": ["升级给予的 β 数量 ×2。", "改为 ×3。", "改为按总持有 δ 数量 ×3 结算。"],
@@ -4019,30 +4278,37 @@ function createRealmUI() {
     const level = Number(m.enchants?.[id] || 0);
     const price = economy.enchantPrice(m, id);
     const info = ENCHANT_INFO[id] || [];
-    const lines = [];
-    lines.push(`<strong>${id}</strong> <span>${level} / 3 级</span>`);
-    if (level < 3) lines.push(`下一级效果：${info[level] || "待定"}`);
-    else lines.push(`已满级：${info[2] || ""}`);
-    if (level > 0) lines.push(`已解锁附魔：${info.slice(0, level).join(" / ")}`);
-    lines.push("额外购买对应 Em 后生效 · 已激活 " + economy.emTier(m, economy.enchantNodes[id]) + " / 3 级");
-    lines.push(price === null ? "已满级" : `价格：${price} 炼金因子 β`);
-    if (level < 3 && +id.split("-")[2] > 1 && Number(m.enchants?.["En-"+id.split("-")[1]+"-"+(+id.split("-")[2]-1)] || 0) < 3) {
-      lines.push(`需先把上一项买到 3 级。`);
-    }
-    box.innerHTML = lines.join("<br>");
+    const target = economy.enchantNodes[id];
+    const active = economy.emTier(m, target);
+    const [, region, step] = id.split("-");
+    const prev = "En-" + region + "-" + (Number(step) - 1);
+    const locked = step !== "1" && m.enchants[prev] !== 3;
+    const effect = id === "En-2-2" && level >= 2
+      ? "βmax 与 AL13 提升炼金 α 倍率，每分钟 +" + factorCount(economy.enchantedAlphaMultiplier(m)) + "。4 分钟后或超过下一层需求时放缓。" : info[Math.min(level, 2)];
+    const lines = [`<strong>${id}　${level}/3</strong>　${level < 3 ? "下一级 · " : ""}${effect}`];
+    if (locked) lines.push("需 " + prev + " 满级");
+    else if (price !== null) lines.push(`消耗 ${price} 炼金 β　·　炼金 α 最高持有量 ≥ ${factorCount(economy.enchantPeak(m))}`);
+    lines.push(`增购 ${id.replace("En","Em")} 激活${level ? "　" + active + "/" + level : ""}`);
+    const html = lines.join("<br>");
+    if (box.innerHTML !== html) box.innerHTML = html;
     box.hidden = false;
     enchantHover = id;
   }
-  let enchantBuilt = false;
+  let enchantBuilt = false, lastChartKey;
   function ensureEnchantChart() { if (!enchantBuilt) { enchantBuilt = true; buildEnchantChart(); } }
   function selectEnchant(active) {
+    if (!active) {
+      enchantHover = null;
+      byId("enchant-detail").hidden = true;
+    }
+    byId("enchant-progress").hidden = !active;
+    enchantTree.hidden = !active;
     if (active) {
       ensureEnchantChart();
       // The chart is built lazily; refresh its node rings immediately so a
       // reload does not leave purchased nodes showing unlit rings.
-      try { if (market) renderEnchants(market); } catch { /* first paint */ }
+      renderEnchants(market);
     }
-    enchantTree.hidden = !active;
     viewport.hidden = active;
     enchantTab.setAttribute("aria-pressed", String(active));
     byId("alpha-tree-tab").setAttribute("aria-pressed", String(!active));
@@ -4050,137 +4316,147 @@ function createRealmUI() {
   }
   enchantTab.onclick = () => selectEnchant(true);
   byId("alpha-tree-tab").onclick = () => selectEnchant(false);
-  // Constellation: three star chains fan out from a shared β core.
+  // The paths and their medallions share the same quadratic curves.
   const svgNS = "http://www.w3.org/2000/svg";
-  let chart = null;
+  function svg(parent, type, attrs = {}, value) {
+    const item = document.createElementNS(svgNS, type);
+    for (const [key, val] of Object.entries(attrs)) item.setAttribute(key, val);
+    if (value !== undefined) item.textContent = value;
+    parent.append(item);
+    return item;
+  }
   function buildEnchantChart() {
-    chart = document.createElementNS(svgNS,"svg");
-    chart.setAttribute("viewBox","0 0 1200 800");
-    chart.setAttribute("aria-label","β 附魔星图");
-    enchantTree.append(chart);
-    const defs = document.createElementNS(svgNS,"defs");
-    const radial = document.createElementNS(svgNS,"radialGradient");
-    radial.setAttribute("id","en-core");
-    for (const [offset,color,opacity] of [["0","#f0dcb0"],["0.45","#9d7f48"],["1","#2a2333"]]) {
-      const stop = document.createElementNS(svgNS,"stop");
-      stop.setAttribute("offset",offset); stop.setAttribute("stop-color",color);
-      if (opacity) stop.setAttribute("stop-opacity",opacity);
-      radial.append(stop);
+    const chart = svg(enchantTree, "svg", {"aria-label":"β 附魔星图",role:"group"});
+    const defs = svg(chart,"defs");
+    const spark = "M0 -10 Q1 -1 7 0 Q1 1 0 10 Q-1 1 -7 0 Q-1 -1 0 -10Z";
+    const light = svg(defs,"radialGradient",{id:"en-light"});
+    for (const [offset,opacity] of [[0,.88],[.4,.32],[1,0]])
+      svg(light,"stop",{offset,"stop-color":"#ffcf82","stop-opacity":opacity});
+    const dust = svg(defs,"pattern",{id:"en-dust",width:371,height:283,patternUnits:"userSpaceOnUse"});
+    let seed = 447;
+    const rand = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+    for (let i=0;i<54;i++) {
+      const x=rand()*371, y=rand()*283;
+      svg(dust,i<3?"path":"circle",{...(i<3?{d:spark,transform:"translate("+x+" "+y+") scale(.47)"}:{cx:x,cy:y,r:.4+rand()}),fill:"#fff2cb",opacity:.16+rand()*.48});
     }
-    const glow = document.createElementNS(svgNS,"filter");
-    for (const [k,v] of Object.entries({id:"en-glow",x:"-80%",y:"-80%",width:"260%",height:"260%"})) glow.setAttribute(k,v);
-    const blur = document.createElementNS(svgNS,"feGaussianBlur");
-    blur.setAttribute("stdDeviation","3"); blur.setAttribute("result","b");
-    const merge = document.createElementNS(svgNS,"feMerge");
-    for (const input of ["b","SourceGraphic"]) { const node = document.createElementNS(svgNS,"feMergeNode"); node.setAttribute("in",input); merge.append(node); }
-    glow.append(blur,merge); defs.append(radial,glow); chart.append(defs);
+    svg(chart,"rect",{width:"100%",height:"100%",fill:"url(#en-dust)"});
+    const ornament = svg(chart,"g",{class:"en-engraving"});
+    const lines = svg(chart,"g",{fill:"none"});
+    const nodes = svg(chart,"g");
+    const nucleus = svg(chart,"g",{class:"en-nucleus"});
+    svg(nucleus,"circle",{r:94,fill:"url(#en-light)"});
+    const dial = svg(nucleus,"g",{class:"en-dial",fill:"none",stroke:"#eac880"});
+    for (const r of [40,45,54]) svg(dial,"circle",{r,"stroke-width":r===45?5:1,"stroke-dasharray":r===45?"1 4.89":"none"});
+    for(let a=0;a<360;a+=45)svg(dial,"path",{transform:"rotate("+a+")",d:"M-8 -39 L0 -67 L8 -39 M0 -45 V-59",fill:"#382839"});
+    svg(nucleus,"circle",{r:36,fill:"#201729",stroke:"#f5d297","stroke-width":2});
+    svg(nucleus,"text",{y:14,"font-size":46,"font-style":"italic","text-anchor":"middle",fill:"#ffdf9e"},"β");
 
-    let seed = 20261202;
-    const rand = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296);
-    for (let i=0;i<240;i++) {
-      const dust = document.createElementNS(svgNS,"circle");
-      dust.setAttribute("cx",(rand()*1200).toFixed(1)); dust.setAttribute("cy",(rand()*800).toFixed(1));
-      dust.setAttribute("r",(rand()*1.3+0.3).toFixed(2)); dust.setAttribute("fill","#cfc6e6");
-      dust.setAttribute("opacity",(rand()*0.45+0.12).toFixed(2));
-      chart.append(dust);
-    }
-
-    const title = document.createElementNS(svgNS,"text");
-    title.setAttribute("x","54"); title.setAttribute("y","66"); title.setAttribute("fill","#e8c98d");
-    title.setAttribute("font-size","26"); title.setAttribute("letter-spacing","4");
-    title.textContent = "β 附魔 · 星图";
-    const legend = document.createElementNS(svgNS,"text");
-    legend.setAttribute("x","1146"); legend.setAttribute("y","62"); legend.setAttribute("text-anchor","end");
-    legend.setAttribute("font-size","13"); legend.setAttribute("fill","#a99cc0");
-    const parts = [["En-1 局外","#eac880"],[" · ","#a99cc0"],["En-2 α秘境","#ec918e"],[" · ","#a99cc0"],["En-3 β秘境","#94cbd5"]];
-    for (const [text,color] of parts) { const span = document.createElementNS(svgNS,"tspan"); span.setAttribute("fill",color); span.textContent = text; legend.append(span); }
-    const note = document.createElementNS(svgNS,"text");
-    note.setAttribute("x","1146"); note.setAttribute("y","84"); note.setAttribute("text-anchor","end");
-    note.setAttribute("font-size","12"); note.setAttribute("fill","#8b81a6");
-    note.textContent = "实心＝已附魔 · 呼吸环＝可购买 · 暗点＝未解锁";
-    chart.append(title,legend,note);
-
-    const core = [600, 712];
-    const wing = [
-      { region:1, tip:[238,214], c1:[470,600], c2:[300,420] },
-      { region:2, tip:[600,132], c1:[600,560], c2:[600,330] },
-      { region:3, tip:[962,214], c1:[730,600], c2:[900,420] },
-    ];
-    const bezier = (t,[x0,y0],[x1,y1],[x2,y2],[x3,y3]) => {
-      const u = 1-t;
-      return [u*u*u*x0+3*u*u*t*x1+3*u*t*t*x2+t*t*t*x3, u*u*u*y0+3*u*u*t*y1+3*u*t*t*y2+t*t*t*y3];
-    };
-    for (const {region,tip,c1,c2} of wing) {
-      const points = Array.from({length:121},(_,i)=>bezier(i/120,core,c1,c2,tip));
-      const arc = document.createElementNS(svgNS,"path");
-      arc.setAttribute("class","en-line en-"+region);
-      arc.setAttribute("d",points.map(([x,y],i)=>(i?"L":"M")+x.toFixed(1)+" "+y.toFixed(1)).join(" "));
-      chart.append(arc);
-      const stars = Array.from({length:7},(_,i)=>points[Math.round((0.16 + i*0.135)*120)]);
-      for (let i=0;i<6;i++) {
-        const line = document.createElementNS(svgNS,"line");
-        line.setAttribute("class","en-line en-"+region);
-        line.setAttribute("x1",stars[i][0]); line.setAttribute("y1",stars[i][1]);
-        line.setAttribute("x2",stars[i+1][0]); line.setAttribute("y2",stars[i+1][1]);
-        chart.append(line);
-        enchantSegments.push({line,region,index:i});
-      }
-      stars.forEach(([x,y],index)=>{
-        const step=index+1, id="En-"+region+"-"+step;
-        const group = document.createElementNS(svgNS,"g");
-        group.setAttribute("class","en-star en-"+region);
-        const haloStar = document.createElementNS(svgNS,"circle");
-        haloStar.setAttribute("class","en-halo"); haloStar.setAttribute("cx",x); haloStar.setAttribute("cy",y); haloStar.setAttribute("r","26");
-        const ring = document.createElementNS(svgNS,"circle");
-        ring.setAttribute("class","en-ring"); ring.setAttribute("cx",x); ring.setAttribute("cy",y); ring.setAttribute("r","0");
-        const coreStar = document.createElementNS(svgNS,"circle");
-        coreStar.setAttribute("class","en-core"); coreStar.setAttribute("cx",x); coreStar.setAttribute("cy",y); coreStar.setAttribute("r","13");
-        const levelRings = [12.5, 7.5, 5].map(radius => {
-          const nodeRing = document.createElementNS(svgNS,"circle");
-          nodeRing.setAttribute("class",radius===5 ? "en-level-ring en-center" : "en-level-ring");
-          nodeRing.setAttribute("cx",x); nodeRing.setAttribute("cy",y); nodeRing.setAttribute("r",radius);
-          return nodeRing;
-        });
-        const label = document.createElementNS(svgNS,"text");
-        label.setAttribute("class","en-label");
-        label.setAttribute("x", region===3 ? x+30 : x-30);
-        label.setAttribute("y", y+4);
-        label.setAttribute("text-anchor", region===3 ? "start" : "end");
-        label.textContent = region+"-"+step;
-        group.append(haloStar,ring,...levelRings,coreStar,label);
-        const box = document.createElementNS(svgNS,"foreignObject");
-        box.setAttribute("x",(x-30).toFixed(1)); box.setAttribute("y",(y-30).toFixed(1));
-        box.setAttribute("width","60"); box.setAttribute("height","60");
-        const button = document.createElement("button");
+    const wings = ["秘境外","α 秘境","β 秘境"].map((name,i)=>{
+      const region=i+1;
+      const branch=svg(lines,"g",{class:"en-"+region});
+      const caption=svg(branch,"text",{class:"en-caption","text-anchor":"middle"},"En-"+region+"  ·  "+name);
+      const chain=[];
+      for(let index=0;index<7;index++){
+        const step=index+1,id="En-"+region+"-"+step;
+        const line=svg(branch,"path",{class:"en-line"});
+        if(index)enchantSegments.push({line,region,index:index-1});
+        else line.dataset.lit="true";
+        const jewel=svg(nodes,"g");
+        const group=svg(jewel,"g",{class:"en-star en-"+region});
+        svg(group,"circle",{r:22,fill:"#171425"});
+        svg(group,"circle",{class:"en-halo",r:27});
+        svg(group,"path",{class:"en-setting",d:"M0 -26 L11 -17 L19 -10 L26 0 L19 10 L11 17 L0 26 L-11 17 L-19 10 L-26 0 L-19 -10 L-11 -17Z M0 -30 L30 0 L0 30 L-30 0Z"});
+        const ring=svg(group,"circle",{class:"en-ring",r:24});
+        const coreStar=svg(group,"circle",{class:"en-core",r:13});
+        const levelRings=[15,9,5].map(r=>svg(group,"circle",{class:r===5?"en-level-ring en-center":"en-level-ring",r}));
+        svg(group,"path",{d:spark,class:"en-gem"});
+        const label=svg(group,"text",{class:"en-label","text-anchor":"middle"},region+"-"+step);
+        const box=svg(jewel,"foreignObject",{x:-30,y:-30,width:60,height:60});
+        const button=document.createElement("button");
         button.className="en-node en-"+region;
-        button.setAttribute("aria-label", id);
+        button.setAttribute("aria-label",id);
         button.onclick=()=>store.realmAction("enchant",id);
-        button.addEventListener("pointerenter", ()=>describeEnchant(id, market));
-        button.addEventListener("focus", ()=>describeEnchant(id, market));
-        button.addEventListener("pointerleave", ()=>{ if (enchantHover===id) { enchantHover = null; byId("enchant-detail").hidden = true; } });
-        button.addEventListener("blur", ()=>{ if (enchantHover===id) { enchantHover = null; byId("enchant-detail").hidden = true; } });
+        const describe=()=>describeEnchant(id,market);
+        const close=()=>{if(enchantHover===id){enchantHover=null;byId("enchant-detail").hidden=true;}};
+        button.addEventListener("pointerenter",describe);
+        button.addEventListener("focus",describe);
+        button.addEventListener("pointerleave",event=>{if(event.pointerType!=="touch")close();});
+        button.addEventListener("blur",close);
         box.append(button);
-        chart.append(group,box);
-        enchantButtons.push({button,id,previous:step===1 ? null : "En-"+region+"-"+(step-1),group,coreStar,ring,levelRings});
-      });
+        enchantButtons.push({button,id,previous:step===1?null:"En-"+region+"-"+(step-1),group,coreStar,ring,levelRings});
+        chain.push({line,jewel,label});
+      }
+      return {chain,caption,name,region,side:i-1};
+    });
+    let compact;
+    function layout(){
+      const width=enchantTree.clientWidth;
+      if(!width || compact===(width<690))return;
+      compact=width<690;
+      const cx=compact?170:550, cy=compact?695:598;
+      chart.setAttribute("viewBox","0 0 "+(2*cx)+" "+(cy+84));
+      chart.classList.toggle("en-compact",compact);
+      nucleus.setAttribute("transform","translate("+cx+" "+cy+")");
+      ornament.replaceChildren();
+      const arc=(parent,d,opacity=.6)=>svg(parent,"path",{d,opacity});
+      const compass=svg(ornament,"g",{transform:"translate("+cx+" "+cy+")",stroke:"#dbb77e"});
+      for(const r of (compact?[76,86]:[86,93,212,347,477,485]))
+        svg(compass,"circle",{r,opacity:r===93 ? .6:.22,"stroke-dasharray":r===485?"2 8":"none"});
+      if(!compact)for(const sign of [-1,1]){
+        const side=svg(compass,"g",{transform:"scale("+sign+" 1)",stroke:sign<0?"#deb770":"#8acedd",opacity:.78});
+        // Mirrored vanes, curved inwards to a shared focus.
+        for(let n=0;n<6;n++){
+          const a=0.16+n*.18, x=465*Math.sin(a), y=-465*Math.cos(a);
+          arc(side,"M0 -42 Q"+(x*.9)+" -100 "+x+" "+y+" Q"+(x*.44)+" "+(y*.67)+" 0 -42",.27);
+          svg(side,"path",{d:spark,fill:"currentColor",stroke:"none",transform:"translate("+x+" "+y+") scale(.8)"});
+        }
+        arc(side,"M0 -60 Q145 -298 0 -522 M0 -60 Q106 -295 0 -522",.42);
+        arc(side,"M0 0 Q448 24 507 -364 Q462 -108 0 0 M0 0 Q328 103 445 -166",.55);
+        arc(side,"M0 0 Q352 -81 447 -460 Q185 -459 0 0",.45);
+        arc(side,"M90 0 H491 M462 -6 L478 0 L462 6 L446 0Z M90 7 H400",.48);
+      }
+      for(const {chain,caption,name,region,side} of wings){
+        caption.textContent=compact?name:"En-"+region+" · "+name;
+        const endX=cx+side*(compact?108:451),endY=compact?74:side?118:78;
+        const dx=side*392,dy=side?-73:(endY-cy)/2;
+        const point=t=>compact
+          ? [endX + 40*side*t*(1-t), 570 + (endY-570)*t]
+          : [cx+2*t*(1-t)*dx+t*t*(endX-cx),cy+2*t*(1-t)*dy+t*t*(endY-cy)];
+        const first=side ? .15 : .21;
+        const pos=i=>compact ? (i-1)/6 : i ? first+(i-1)*(1-first)/6 : 0;
+        caption.setAttribute("x",endX);
+        caption.setAttribute("y",endY-42);
+        chain.forEach(({line,jewel,label},index)=>{
+          const a=pos(index), b=pos(index+1);
+          const [x,y]=point(b), [u,v]=point(a), [mx,my]=point((a+b)/2);
+          line.setAttribute("d",compact && index===0
+            ? "M"+cx+" "+cy+" Q"+x+" "+(cy-21)+" "+x+" "+y
+            : "M"+u+" "+v+" Q"+(2*mx-(u+x)/2)+" "+(2*my-(v+y)/2)+" "+x+" "+y);
+          jewel.setAttribute("transform","translate("+x+" "+y+")");
+          label.setAttribute("x",compact?0:(side||1)*48);
+          label.setAttribute("y",compact?46:side?14:6);
+        });
+      }
     }
-    const halo = document.createElementNS(svgNS,"circle");
-    halo.setAttribute("cx",core[0]); halo.setAttribute("cy",core[1]); halo.setAttribute("r","76");
-    halo.setAttribute("fill","url(#en-core)"); halo.setAttribute("opacity",".38");
-    const coreRing = document.createElementNS(svgNS,"circle");
-    coreRing.setAttribute("cx",core[0]); coreRing.setAttribute("cy",core[1]); coreRing.setAttribute("r","36");
-    coreRing.setAttribute("fill","#17121f"); coreRing.setAttribute("stroke","#d9b977"); coreRing.setAttribute("stroke-width","2");
-    const betaMark = document.createElementNS(svgNS,"text");
-    betaMark.setAttribute("x",core[0]); betaMark.setAttribute("y",core[1]+13);
-    betaMark.setAttribute("text-anchor","middle"); betaMark.setAttribute("fill","#f2dfb4");
-    betaMark.setAttribute("font-size","36"); betaMark.setAttribute("font-style","italic");
-    betaMark.textContent="β";
-    chart.append(halo,coreRing,betaMark);
+    layout();
+    if(typeof ResizeObserver==="function")new ResizeObserver(layout).observe(enchantTree);
+    else window.addEventListener("resize",layout);
   }
   function renderEnchants(m) {
     enchantTab.hidden = !m.alchemyBetaMax;
     if (enchantTab.hidden && !enchantTree.hidden) selectEnchant(false);
-    if (enchantTab.hidden) return;
+    if (enchantTab.hidden || !enchantBuilt) return;
+    const chartKey = [m.peakAlchemyAlpha, m.alchemyBeta, m.alchemyBetaMax, m.alphaUpgradeDiscount,
+      m.gammaExpansion, m.peakOutsideGamma, m.deltaUpgrades.join(), JSON.stringify(m.enchants)].join("/");
+    if (chartKey === lastChartKey) return;
+    lastChartKey = chartKey;
+    const peak = economy.enchantPeak(m);
+    const need = peak !== null && m.peakAlchemyAlpha < peak;
+    const bar = byId("enchant-progress");
+    const status = peak === null ? "附魔已满" :
+      "炼金 α 最高持有量　" + factorCount(m.peakAlchemyAlpha) + " / " + factorCount(peak) + "　·　不消耗";
+    if (bar.textContent !== status) bar.textContent = status;
+    bar.dataset.ready = String(!need);
     for(const {button,id,previous,group,coreStar,ring,levelRings} of enchantButtons) {
       const level=m.enchants?.[id] || 0;
       const locked=previous && Number(m.enchants?.[previous] || 0) < 3;
@@ -4192,7 +4468,8 @@ function createRealmUI() {
       levelRings.forEach((nodeRing, index) => { nodeRing.dataset.lit = String(index < level); });
       button.dataset.state=state;
       button.dataset.locked=Boolean(locked);
-      button.setAttribute("aria-disabled",String(Boolean(locked || level>=3 || price===null || m.alchemyBeta<price)));
+      group.dataset.ready=String(!locked && level<3 && !need && m.alchemyBeta>=price);
+      button.setAttribute("aria-disabled",String(Boolean(locked || level>=3 || price===null || need || m.alchemyBeta<price)));
       button.title=locked ? "需先把 "+previous+" 买到 3 级" : id+" · "+level+" / 3 级" + (price===null ? " · 已满级" : " · "+price+" 炼金因子 β");
     }
     for (const {line,region,index} of enchantSegments) {
@@ -4210,7 +4487,7 @@ function createRealmUI() {
     const owned = node.dataset.state === "owned";
     const status = node.dataset.state === "preview" ? "未解锁 · 需完成前置升级　" + requires.join("、") :
       cost === null ? "未购买 · 价格与效果待定" :
-      (owned ? "已购买" : "未购买 · 价格　炼金因子 α ×" + cost + (market.alchemyAlpha < cost ? "（余额不足）" : "")) + " · " + text;
+      (owned ? "已购买" : "炼金因子 α ×" + cost + (market.alchemyAlpha < cost ? "（余额不足）" : "")) + " · " + text;
     const message = id + " · " + status;
     if (treeDetail.textContent !== message) treeDetail.textContent = message;
   }
@@ -4294,13 +4571,14 @@ function createRealmUI() {
     if (!market.realmOpensAt) { await store.realmAction("unlock"); return; }
     if (market.inRealm) {
       if (!market.realmRunPeak && !window.confirm("本轮尚未获得 γ。现在退出将无法领取炼金因子。退出秘境？")) return;
-      const earned = economy.alphaRealmReward(market);
-      if (await store.realmAction("leave")) {
+      const result = await store.realmAction("leave");
+      if (result) {
+        const earned = result.reward;
         const receipt = byId("realm-receipt");
         receipt.textContent = earned ? "本轮获得 " + factorCount(earned) + " 炼金因子 α。" : "已退出秘境。";
         receipt.hidden = false;
       }
-    } else if (confirmEntry("进入炼金秘境 α？当前 γ 将清零，α 和 β 按 γ 级重置，已购升级保留。")) {
+    } else if (confirmEntry("进入炼金秘境 α？重置 α、β，γ 从 " + (economy.emTier(market, "alpha6") >= 2 ? market.alchemyAlphaMax : 0) + " 开始。")) {
       if (await store.realmAction("enter")) {
         byId("realm-receipt").hidden = true;
         setView("magic");
@@ -4326,6 +4604,8 @@ function createRealmUI() {
       economy.hasTreeNode(m, "ss-1-2") ? "ss-1-2" : "ss-0";
     const disabled = m.deltaUpgrades.includes("alpha6") ? (economy.hasTreeNode(m,"ss-3-12") ? "AL35" : "AL22、AL35") : economy.hasTreeNode(m, "ss-4-2") ? "AL35，AL25 至多生效 12 级" :
       economy.hasTreeNode(m, "ss-3-12") ? "AL25、AL35" : "AL22、AL35";
+    byId("realm-start").textContent = economy.emTier(m,"alpha6") >= 2 ? "初始 γ " + factorCount(m.alchemyAlphaMax) : "γ 清零";
+    byId("alpha-decay").hidden = economy.emTier(m,"alpha4") >= 2;
     byId("realm-al11-rule").textContent = m.treeRoot ? "禁用 " + disabled + "，AL11 按 " + automationNode + " 的效果生效" :
       "禁用 AL11、" + disabled;
     byId("realm-beta").hidden = !m.a7Earned;
@@ -4341,7 +4621,7 @@ function createRealmUI() {
     byId("beta-al11-rule").textContent = m.deltaUpgrades.includes("betaAutoAlpha") ? "AL11 的自动 α 收益弱化生效。" : "AL11 已禁用。";
     byId("delta-tabs").hidden = !m.deltaSeen;
     if (!m.deltaSeen && deltaOpen) selectDelta(false);
-    byId("realm-run-link").textContent = "炼金秘境 " + (m.inBetaRealm ? "β" : "α") + " · 查看本轮";
+    if (!m.inRealm) byId("realm-run-link").textContent = "炼金秘境 β · 查看本轮";
     byId("realm-run-link").hidden = !m.inRealm && !m.inBetaRealm;
     byId("realm-seal").hidden = open && !pending;
     byId("realm-glyph").hidden = !open || pending;
@@ -4349,6 +4629,7 @@ function createRealmUI() {
     const hint = !open ? (nanos >= AlchemyEconomy.realmUnlockCost ? "点击破除封印" : "封印中") :
       pending ? "封印正在破碎" : m.inRealm ? "退出秘境 · 当前 " + m.gamma + " γ · 本轮最高 " + m.realmRunPeak + " γ" : "点击进入秘境";
     if (alphaEntryHint.textContent !== hint) alphaEntryHint.textContent = hint;
+    if (m.inRealm) renderReward(m, true);
     renderEntryHints(m);
     portal.setAttribute("aria-label", "炼金秘境 α，" + hint);
     portal.setAttribute("aria-disabled", String(pending || (!open && nanos < AlchemyEconomy.realmUnlockCost)));
@@ -4386,7 +4667,20 @@ function createRealmUI() {
     if (realmBeta.row.isConnected && realmAlpha.row.isConnected && realmAlpha.row.nextElementSibling !== realmBeta.row)
       realmAlpha.row.after(realmBeta.row);
   }
-  return { render, renderFactors, recenter };
+  let lastSecond = -1;
+  function renderReward(m, force = false) {
+    const now = Date.now();
+    const second = Math.floor(now / 1000);
+    if (!force && second === lastSecond) return;
+    lastSecond = second;
+    const reward = factorCount(economy.alphaRealmReward(m,now));
+    const hint = "退出秘境 · " + m.gamma + " γ · 炼金 α +" + reward;
+    if (alphaEntryHint.textContent !== hint) alphaEntryHint.textContent = hint;
+    const link = byId("realm-run-link");
+    const label = "炼金秘境 α · 退出可得 " + reward + " 炼金 α";
+    if (link.textContent !== label) link.textContent = label;
+  }
+  return { render, renderFactors, recenter, renderReward };
 }
 </script>
   <script>"use strict";
@@ -4505,12 +4799,12 @@ const ENCHANT_DESC = {
   outside: ["AL16 作用于所有区域", "AL26 作用于所有区域", "AL36 作用于所有区域"],
   outside2: ["β 价格平滑增强", "β 价格平滑进一步增强", "β 涨幅按总注能次数削弱"],
   outsideBetaIncome: ["β 记录阈值降为 80 万", "降为 55 万", "降为 30 万"],
-  outside3: ["γ 价格软上限增强", "进一步增强", "达到最强"],
+  outside3: ["γ 涨幅进一步降低", "γ 涨幅再降低", "大幅降低 γ 涨幅"],
   outside4: ["αmax 加成增强", "进一步增强", "达到最强"],
   outside6: ["强化 AL23 的效果和等级上限", "进一步强化", "再次强化"],
   outside7: ["AL13 折扣增强", "进一步增强", "达到最强"],
   alpha: ["α 秘境 γ 减免增强", "进一步增强", "达到最强"],
-  alpha2: ["α 收益再 ×3", "再 ×4", "再 ×5"],
+  alpha2: ["炼金 α 收益 ×6", "炼金 α 收益 ×24", "βmax 提升炼金 α 收益"],
   alpha3: ["α 秘境 αmax 增强", "进一步增强", "达到最强"],
   alpha4: ["β 价格不再随 α 增长", "α 秘境不再衰减", "改为负衰减"],
   alpha5: ["AL11/12 秘境效果增强", "进一步增强", "达到最强"],
@@ -4524,14 +4818,25 @@ const ENCHANT_DESC = {
   beta6: ["β 起价降低", "进一步降低", "β 价格软上限延后"],
   beta7: ["β 秘境 AL12 基数提高", "少许提高", "提高"],
 };
-function syncEnchantDescription(button, id, level, enchantLevel) {
+function syncEnchantDescription(button, id, level, enchantLevel, m) {
   const desc = button.querySelector("span:not(.upgrade-status):not(.enchant-dots)");
   if (!desc) return;
   if (button.dataset.baseDesc === undefined) button.dataset.baseDesc = desc.textContent;
   const active = Math.min(3, Math.max(0, level - 1), enchantLevel);
   const tiers = ENCHANT_DESC[id] || [];
-  const suffix = active ? "｜附魔：" + tiers.slice(0, active).map((text, index) => (index + 1) + "." + text).join("；") : "";
-  const next = button.dataset.baseDesc + suffix;
+  const cumulative = ["outside", "outside2", "alpha6", "beta6"].includes(id);
+  const effect = cumulative ? tiers.slice(0, active).join("、") : tiers[active - 1];
+  let next = button.dataset.baseDesc;
+  if (active && id === "alpha2") next = active === 3 ?
+    "炼金 α ×24，倍率每分钟 +" + factorCount(AlchemyEconomy.enchantedAlphaMultiplier(m)) + "，4 分钟后放缓。" :
+    "炼金 α 收益 ×" + factorCount(AlchemyEconomy.alphaRealmMultiplier(m));
+  else if (active && id === "beta") next = "本区每项升级 +" + (active === 1 ? 2 : 3) + " β" + (active === 3 ? "，享受 γ 批量加成。" : "。");
+  else if (active && id === "beta3") next = "按" + (active === 3 ? "总" : "剩余") + " δ ×" + (active === 1 ? 2 : 3) + " 加成 Em-3-1。";
+  else if (active && id === "alpha4") next = ["", "α 不再抬高 β 价格，减缓衰减。", "取消 α 加价与收益衰减。", "取消 α 加价，收益随挂机时间增长。"][active];
+  else if (active && id === "alpha7") next = "按炼金 α 最高持有量 ×" + [1,1.5,2,3][active] + " 生效。";
+  else if (active && id === "betaAutoAlpha") next = "AL11 按 " + [1,5,10,20][active] + "% 等级自动收集 α。";
+  else if (active && id === "outsideBetaIncome") next = "秘境外每 " + [100,80,55,30][active] + " 万 β 纪录提供 1 倍 β 秘境 α 收益。";
+  else if (active) next += " " + effect;
   if (desc.textContent !== next) desc.textContent = next;
 }
 const realmUI = createRealmUI();
@@ -4664,6 +4969,7 @@ function setView(view) {
   magicNav.setAttribute("aria-expanded", String(view === "magic"));
   alchemyNav.setAttribute("aria-expanded", String(view === "alchemy"));
   nav.setAttribute("aria-expanded", String(view === "achievements"));
+  if (view === "achievements") store.refreshStats();
 }
 magicNav.addEventListener("click", () => setView("magic"));
 alchemyNav.addEventListener("click", () => setView("alchemy"));
@@ -4711,6 +5017,7 @@ function renderResourceTotal(total, formatted) {
 
 const formattedUpgradeCosts = new Map();
 function renderAlchemy(nanos) {
+  byId("late-expansion").hidden = !market.alchemyBetaMax;
   const expansionSource = byId("gamma-expansion-source");
   const source = market.deltaUpgrades.includes("alpha5") && AlchemyEconomy.expansionUnlocked(market) ? "秘境外最高 γ 持有量" : "γ";
   if (expansionSource.textContent !== source) expansionSource.textContent = source;
@@ -4818,7 +5125,7 @@ function renderDelta(m, nanos) {
     renderResourceTotal(button.lastElementChild, factorCount(held) + " / " + factorCount(cap) + " · +" + AlchemyEconomy.chargeRewards[kind] + " δ");
   }
   if (!m.deltaSeen) return;
-  const cardState = [m.delta, m.charges.alpha, m.charges.beta, m.charges.gamma,
+  const cardState = [m.delta, m.alchemyBetaMax, m.alphaUpgradeDiscount, m.peakOutsideGamma, m.gammaExpansion, m.charges.alpha, m.charges.beta, m.charges.gamma,
     m.deltaUpgrades.join(","), JSON.stringify(m.enchants)].join("/");
   if (lastDeltaCards === cardState) {
     if (!byId("delta-panel").hidden) alignDeltaCards();
@@ -4864,10 +5171,10 @@ function renderDelta(m, nanos) {
     const owned = level > 0 && cost === null;
     button.disabled = owned || cost === null || m.delta < cost;
     const extra = level > 0 && cost !== null;
-    const canEnchantMore = level > 0 && cost === null && enchantLevel < 3 && AlchemyEconomy.enchantForDelta(id);
+
     renderResourceTotal(button.querySelector(".upgrade-status"), (id.endsWith("Omega") ? level+" / 13 级 · " : "")
-      + (extra ? "再附魔 " + cost + " δ" : owned ? (canEnchantMore ? "已购满 · 升附魔可再买" : "已购买") : cost === null ? "价格待定" : cost + " δ"));
-    syncEnchantDescription(button, id, level, enchantLevel);
+      + (extra ? "激活 " + cost + " δ" : owned ? "已购买" : cost === null ? "价格待定" : cost + " δ"));
+    syncEnchantDescription(button, id, level, enchantLevel, m);
     button.title = level > 0 ? "已购买 " + level + " 次 · 附魔 " + Math.min(enchantLevel, level-1) + " / 3" : "";
   }
   alignDeltaCards();
@@ -4898,6 +5205,7 @@ function alignDeltaCards() {
   });
 }
 function renderAmount(value, clicked, quote, nanos, time) {
+  if (quote.inRealm && quote.alphaAccrualAt != null) realmUI.renderReward(quote);
   if (time && activeView === "achievements") {
     renderResourceTotal(byId("time-total"), playDuration(time.total));
     renderResourceTotal(byId("time-visible"), playDuration(time.visible));
@@ -4975,7 +5283,7 @@ function renderAmount(value, clicked, quote, nanos, time) {
   painted = true;
   lastAffordable = affordable;
   const previous = completed;
-  const realmDisplayChanged = realmChanged || quote.gamma !== market.gamma || quote.peakGamma !== market.peakGamma ||
+  const realmDisplayChanged = realmChanged || quote.alphaUpgradeDiscount !== market.alphaUpgradeDiscount || quote.gamma !== market.gamma || quote.peakGamma !== market.peakGamma ||
     (alpha >= AlchemyEconomy.realmUnlockCost / AlchemyEconomy.scale) !== (nanos >= AlchemyEconomy.realmUnlockCost);
   market = quote;
   alpha = value;
@@ -5353,6 +5661,7 @@ if (pagesLoading) {
     }
   );
 }
+
 </script>
 </body>
 </html>
