@@ -1,7 +1,23 @@
 "use strict";
 
 const byId = id => document.getElementById(id);
+// Keep the live ledger and the hidden views quiet until their values change.
+function setHidden(node, hidden) {
+  if (node.hidden !== hidden) node.hidden = hidden;
+}
+function setDisabled(node, disabled) {
+  if (node.disabled !== disabled) node.disabled = disabled;
+}
+function setText(node, text) {
+  if (node.textContent !== text) node.textContent = text;
+}
+function setAttr(node, name, value) {
+  if (node.getAttribute(name) !== value) node.setAttribute(name, value);
+}
 const collectButton = byId("collect-alpha");
+const betaButton = byId("buy-beta");
+const keyHint = byId("key-hint");
+const alphaKey = keyHint.querySelector("kbd");
 const clearAlchemyBetaButton = byId("clear-alchemy-beta");
 let clearingAlchemyBeta = false;
 const stickyButton = byId("sticky-alpha");
@@ -38,6 +54,7 @@ const alchemyNav = byId("alchemy-nav");
 const nav = byId("achievement-nav");
 const grid = byId("achievement-grid");
 const detail = byId("achievement-detail");
+const peakAlchemyBetaValue = byId("peak-alchemy-beta");
 const firstGoal = 169n;
 const alchemyGoal = BigInt(AlchemyEconomy.alchemyUnlockGamma);
 const a4Goal = BigInt(AlchemyEconomy.a4BetaGoal);
@@ -109,6 +126,18 @@ let feedback, noticeTimer, hideTimer;
 let activeView = "magic", returnArea = "magic";
 let lastPeakPaint = -Infinity, lastOutsideGamma = 0;
 let market = AlchemyEconomy.empty(), baseBetaPrice, cachedBundle, lastAffordable, painted = false;
+// A purchase replaces the enchant map. Cache its content for the store's
+// many balance-only updates, and compare by value after an import or a reload.
+const enchantKeys = new WeakMap();
+function enchantSignature(enchants) {
+  if (!enchants) return "";
+  let key = enchantKeys.get(enchants);
+  if (key === undefined) {
+    key = JSON.stringify(enchants);
+    enchantKeys.set(enchants, key);
+  }
+  return key;
+}
 // Short per-tier text for the extra Em purchases unlocked by the enchant tree.
 const ENCHANT_DESC = {
   outside: ["AL16 作用于所有区域", "AL26 作用于所有区域", "AL36 作用于所有区域"],
@@ -177,13 +206,20 @@ const tiles = achievements.map((achievement, index) => {
   return tile;
 });
 
+let lastTileCount = -1;
 function updateTiles() {
   const firstUnfinished = achievements.findIndex(entry => !entry.complete?.(alpha));
   completed = firstUnfinished < 0 ? achievements.length : firstUnfinished;
+  if (lastTileCount === completed) {
+    if (selected === completed) renderProgress(selected);
+    return;
+  }
+  lastTileCount = completed;
   byId("achievement-count").textContent = completed + " / " + achievements.length;
-  for (const button of a4UpgradeButtons) button.hidden = completed < 4;
+  for (const button of a4UpgradeButtons) setHidden(button, completed < 4);
   tiles.forEach((tile, index) => {
     const state = index < completed ? "complete" : index === completed ? "open" : "locked";
+    if (tile.dataset.state === state) return;
     tile.dataset.state = state;
     tile.firstElementChild.textContent = state === "locked" ? "" : achievements[index].icon;
     tile.setAttribute("aria-label", state === "locked" ? "成就 " + (index + 1) + "，未揭示" :
@@ -208,6 +244,21 @@ function showDetail(index, openDescription = selected === index && expanded) {
   byId("detail-hint").hidden = true;
 }
 
+const achievementGoals = [firstGoal, firstGoal, alchemyGoal, a4Goal, a5Goal];
+const achievementFactors = ["α", "β", "γ", "β", "γ"];
+function renderProgress(index) {
+  const goal = achievementGoals[index];
+  if (goal === undefined || index > completed) return;
+  const factor = achievementFactors[index];
+  const held = factor === "α" ? alpha : BigInt(factor === "β" ? market.beta : market.gamma);
+  const amount = index < completed || held >= goal ? goal : held;
+  const progress = byId("alpha-progress");
+  setAttr(progress, "aria-label", factor + " 收集进度");
+  if (progress.max !== Number(goal)) progress.max = Number(goal);
+  if (progress.value !== Number(amount)) progress.value = Number(amount);
+  setText(byId("progress-value"), amount + " / " + goal);
+}
+
 function renderDetail() {
   const index = selected;
   const locked = index > completed;
@@ -219,18 +270,8 @@ function renderDetail() {
   byId("detail-content").hidden = locked;
   byId("detail-condition").textContent = locked ? "" : entry.condition;
   byId("detail-reward").textContent = locked ? "" : entry.reward;
-  const goal = [firstGoal, firstGoal, alchemyGoal, a4Goal, a5Goal][index];
-  byId("detail-progress").hidden = goal === undefined || locked;
-  if (goal !== undefined && !locked) {
-    const factor = ["α", "β", "γ", "β", "γ"][index];
-    const held = factor === "α" ? alpha : BigInt(factor === "β" ? market.beta : market.gamma);
-    const amount = index < completed || held >= goal ? goal : held;
-    const progress = byId("alpha-progress");
-    progress.setAttribute("aria-label", factor + " 收集进度");
-    progress.max = Number(goal);
-    progress.value = Number(amount);
-    byId("progress-value").textContent = amount + " / " + goal;
-  }
+  byId("detail-progress").hidden = achievementGoals[index] === undefined || locked;
+  renderProgress(index);
   tiles[index].setAttribute("aria-describedby", "achievement-detail");
   tiles[index].setAttribute("aria-expanded", String(expanded));
   byId("description-hint").hidden = expanded;
@@ -280,7 +321,10 @@ function setView(view) {
   achievementView.hidden = view !== "achievements";
   byId("realm-view").hidden = view !== "realm";
   byId("realm-nav").setAttribute("aria-expanded", String(view === "realm"));
-  if (view === "alchemy") realmUI.recenter();
+  if (view === "alchemy") {
+    realmUI.recenter();
+    alignDeltaCards();
+  }
   magicNav.setAttribute("aria-expanded", String(view === "magic"));
   alchemyNav.setAttribute("aria-expanded", String(view === "alchemy"));
   nav.setAttribute("aria-expanded", String(view === "achievements"));
@@ -331,8 +375,33 @@ function renderResourceTotal(total, formatted) {
 }
 
 const formattedUpgradeCosts = new Map();
+const upgradeOffers = [];
+let lastAlchemyRenderKey = "";
 function renderAlchemy(nanos) {
-  byId("late-expansion").hidden = !market.alchemyBetaMax;
+  // Balances change at every tick. Only a change of upgrade terms requires
+  // recalculating prices, level caps, descriptions and sealing rules.
+  const unlocked = AlchemyEconomy.highestGamma(market) >= AlchemyEconomy.alchemyUnlockGamma;
+  const key = [unlocked, market.inRealm, market.inBetaRealm, market.gamma, market.peakOutsideGamma,
+    market.a4Earned || market.beta >= AlchemyEconomy.a4BetaGoal, market.alchemyBetaMax, market.treeRoot,
+    market.treeUpgrades.join(), market.charges.alpha, market.charges.beta, market.deltaUpgrades.join(),
+    enchantSignature(market.enchants), ...upgradeKinds.map(kind => market[kind])].join("/");
+  if (key !== lastAlchemyRenderKey) {
+    lastAlchemyRenderKey = key;
+    refreshUpgradeOffers(unlocked);
+  }
+  const beta = BigInt(market.beta), gamma = BigInt(market.gamma);
+  for (const {button, currency, price} of upgradeOffers) {
+    const funds = currency === "alpha" ? nanos : currency === "beta" ? beta : gamma;
+    setDisabled(button, funds < price);
+  }
+  setDisabled(clearAlchemyBetaButton, clearingAlchemyBeta || (!market.alchemyBeta && !market.inRealm && !market.inBetaRealm));
+  setAttr(byId("auto-buy-beta"), "aria-pressed", String(Boolean(market.betaAutoEnabled)));
+  setText(byId("auto-buy-beta-state"), market.betaAutoEnabled ? "开" : "关");
+}
+
+function refreshUpgradeOffers(unlocked) {
+  upgradeOffers.length = 0;
+  setHidden(byId("late-expansion"), !market.alchemyBetaMax);
   const expansionSource = byId("gamma-expansion-source");
   const source = market.deltaUpgrades.includes("alpha5") && AlchemyEconomy.expansionUnlocked(market) ? "秘境外最高 γ 持有量" : "γ";
   if (expansionSource.textContent !== source) expansionSource.textContent = source;
@@ -349,8 +418,7 @@ function renderAlchemy(nanos) {
     al23.querySelector("strong").lastChild.textContent = enhanced ? " 弱化 β 涨幅" : " 降低 β 起价";
     al23.children[1].textContent = enhanced ? "降低 β 价格的指数涨幅，加强 AL26 凝聚速度。" : "降低 β 起价和指数涨幅。";
   }
-  const unlocked = AlchemyEconomy.highestGamma(market) >= AlchemyEconomy.alchemyUnlockGamma;
-  alchemyNav.hidden = !unlocked;
+  setHidden(alchemyNav, !unlocked);
   if (!unlocked && returnArea === "alchemy") {
     if (activeView === "alchemy") setView("magic");
     else returnArea = "magic";
@@ -358,7 +426,7 @@ function renderAlchemy(nanos) {
   for (const kind of upgradeKinds) {
     const button = byId("upgrade-" + kind);
     if (AlchemyEconomy.deltaKinds.includes(kind)) {
-      button.hidden = !market.deltaUpgrades.includes("outside") && !market[kind];
+      setHidden(button, !market.deltaUpgrades.includes("outside") && !market[kind]);
       if (button.hidden) continue;
     }
     const price = AlchemyEconomy.upgradePrice(market, kind);
@@ -369,10 +437,12 @@ function renderAlchemy(nanos) {
     const excessSealed = (isAlpha || kind === "betaPriceReduction") && cap !== null && ownedLevel > cap;
     const complete = AlchemyEconomy.upgradeComplete(market, kind);
     const locked = !AlchemyEconomy.upgradeUnlocked(market, kind);
-    const funds = isAlpha ? nanos : BigInt(market[currency]);
-    button.disabled = !unlocked || price === null || funds < price ||
+    const unavailable = !unlocked || price === null ||
       (market.inBetaRealm && (kind === "betaPriceReduction" || (kind === "alphaClickBoost" && !market.deltaUpgrades.includes("beta7"))));
-    button.title = price === null && !complete && !locked ? "价格待定" : "";
+    if (unavailable) setDisabled(button, true);
+    else upgradeOffers.push({button, currency, price});
+    const title = price === null && !complete && !locked ? "价格待定" : "";
+    if (button.title !== title) button.title = title;
     let status = "";
     if (locked) {
       status = AlchemyEconomy.deltaKinds.includes(kind) ? (market[kind] ? "已购 · 封印中" : "仅秘境外生效") : "封锁 · 需购买 " + (kind === "gammaFreeBeta" ? "AL31" : "AL32");
@@ -415,12 +485,9 @@ function renderAlchemy(nanos) {
   const autoSpeedText = market.betaAutomationSpeed >= AlchemyEconomy.betaAutomationSpeedMax - 1
     ? "删除 β 自动购买的频率限制。" : "每级使 β 自动购买速度 ×1.3。";
   if (autoSpeedEffect.textContent !== autoSpeedText) autoSpeedEffect.textContent = autoSpeedText;
-  autoButton.hidden = !AlchemyEconomy.canUseBetaAutomation(market);
-  clearAlchemyBetaButton.hidden = !market.alchemyBetaMax;
-  clearAlchemyBetaButton.disabled = clearingAlchemyBeta || (!market.alchemyBeta && !market.inRealm && !market.inBetaRealm);
-  byId("beta-controls").hidden = autoButton.hidden && clearAlchemyBetaButton.hidden;
-  autoButton.setAttribute("aria-pressed", String(Boolean(market.betaAutoEnabled)));
-  byId("auto-buy-beta-state").textContent = market.betaAutoEnabled ? "开" : "关";
+  setHidden(autoButton, !AlchemyEconomy.canUseBetaAutomation(market));
+  setHidden(clearAlchemyBetaButton, !market.alchemyBetaMax);
+  setHidden(byId("beta-controls"), autoButton.hidden && clearAlchemyBetaButton.hidden);
 }
 
 function playDuration(ms) {
@@ -430,54 +497,51 @@ function playDuration(ms) {
     .map(v => String(v).padStart(2, "0")).join(":");
 }
 let lastDeltaCards = "";
+const deltaPanel = byId("delta-panel");
+const chargeButtons = document.querySelectorAll("[data-charge]");
+const deltaButtons = document.querySelectorAll("[data-delta]");
 function renderDelta(m, nanos) {
-  byId("delta-charge").hidden = !m.inBetaRealm;
-  if (m.inBetaRealm) for (const button of document.querySelectorAll("[data-charge]")) {
+  setHidden(byId("delta-charge"), !m.inBetaRealm);
+  if (m.inBetaRealm) for (const button of chargeButtons) {
     const kind = button.dataset.charge;
     const cap = AlchemyEconomy.resourceCap(m, kind);
     const held = kind === "alpha" ? nanos / AlchemyEconomy.scale : BigInt(m[kind]);
-    button.disabled = held < cap;
+    setDisabled(button, held < cap);
     renderResourceTotal(button.lastElementChild, factorCount(held) + " / " + factorCount(cap) + " · +" + AlchemyEconomy.chargeRewards[kind] + " δ");
   }
   if (!m.deltaSeen) return;
   const cardState = [m.delta, m.alchemyBetaMax, m.alphaUpgradeDiscount, m.peakOutsideGamma, m.gammaExpansion, m.charges.alpha, m.charges.beta, m.charges.gamma,
-    m.deltaUpgrades.join(","), JSON.stringify(m.enchants)].join("/");
-  if (lastDeltaCards === cardState) {
-    if (!byId("delta-panel").hidden) alignDeltaCards();
-    return;
-  }
+    m.deltaUpgrades.join(","), enchantSignature(m.enchants)].join("/");
+  if (lastDeltaCards === cardState) return;
   lastDeltaCards = cardState;
   deltaAlignKey = "";
-  byId("delta-balance").textContent = factorCount(m.delta) + "（" + factorCount(AlchemyEconomy.totalDelta(m)) + "）";
+  setText(byId("delta-balance"), factorCount(m.delta) + "（" + factorCount(AlchemyEconomy.totalDelta(m)) + "）");
   const omegaStats = byId("omega-stats");
-  omegaStats.hidden = !m.deltaSeen;
-  if (m.deltaSeen) {
-    byId("omega-total").textContent = factorCount(AlchemyEconomy.omegaLevels(m));
-    const omegaOn = m.deltaUpgrades.includes("omegaOne");
-    const multiplier = AlchemyEconomy.chargeMultiplier(m);
-    byId("omega-row-1").hidden = !omegaOn;
-    byId("omega-row-2").hidden = true;
-    byId("omega-row-3").hidden = true;
-    omegaStats.querySelector("dl").hidden = !omegaOn;
-    byId("omega-effect-1").textContent = multiplier < 13
-      ? "注能基础倍率从 13 倍降至 " + decimalFormat.format(multiplier) + " 倍。"
-      : "注能基础倍率为 13 倍，获得 Ω 后可降低。";
-  }
-  byId("omega-domain").hidden = !m.charges.beta;
-  byId("region-count-rule").hidden = !m.charges.beta;
-  byId("region-charge-rule").hidden = !m.alchemyBetaMax;
+  setHidden(omegaStats, false);
+  setText(byId("omega-total"), factorCount(AlchemyEconomy.omegaLevels(m)));
+  const omegaOn = m.deltaUpgrades.includes("omegaOne");
+  const multiplier = AlchemyEconomy.chargeMultiplier(m);
+  setHidden(byId("omega-row-1"), !omegaOn);
+  setHidden(omegaStats.querySelector("dl"), !omegaOn);
+  setText(byId("omega-effect-1"), multiplier < 13
+    ? "注能基础倍率从 13 倍降至 " + decimalFormat.format(multiplier) + " 倍。"
+    : "注能基础倍率为 13 倍，获得 Ω 后可降低。");
+  setHidden(byId("omega-domain"), !m.charges.beta);
+  setHidden(byId("region-count-rule"), !m.charges.beta);
+  setHidden(byId("region-charge-rule"), !m.alchemyBetaMax);
   for (const region of ["outside", "alpha", "beta"]) {
     const count = AlchemyEconomy.regionUpgradeCount(m, region);
-    byId(region + "-upgrade-count").textContent = "已购 " + count + " 项";
+    setText(byId(region + "-upgrade-count"), "已购 " + count + " 项");
   }
   const {alpha,beta,gamma} = m.charges;
   renderResourceTotal(byId("charge-counts"),"注能次数　α "+alpha+"　β "+beta+"　γ "+gamma+"　合计 "+(alpha+beta+gamma));
-  for (const button of document.querySelectorAll("[data-delta]")) {
+  for (const button of deltaButtons) {
     const id = button.dataset.delta, cost = AlchemyEconomy.nextDeltaCost(m,id), level = AlchemyEconomy.deltaLevel(m,id);
-    button.hidden = !AlchemyEconomy.deltaVisible(m,id);
+    setHidden(button, !AlchemyEconomy.deltaVisible(m,id));
     const enchantLevel = AlchemyEconomy.enchantLevel(m, id);
-    button.style.setProperty("--enchantment", enchantLevel / 3);
-    if (id.endsWith("Omega")) button.dataset.omegaLevel = String(level);
+    const strength = String(enchantLevel / 3);
+    if (button.style.getPropertyValue("--enchantment") !== strength) button.style.setProperty("--enchantment", strength);
+    if (id.endsWith("Omega")) setAttr(button, "data-omega-level", String(level));
     let dots = button.querySelector(".enchant-dots");
     if (enchantLevel > 0) {
       if (!dots) {
@@ -487,28 +551,29 @@ function renderDelta(m, nanos) {
         button.append(dots);
       }
       const lit = Math.min(3, Math.max(0, level - 1));
-      [...dots.children].forEach((dot, index) => { dot.dataset.lit = String(index < lit); });
+      [...dots.children].forEach((dot, index) => setAttr(dot, "data-lit", String(index < lit)));
     } else if (dots) dots.remove();
     const owned = level > 0 && cost === null;
-    button.disabled = owned || cost === null || m.delta < cost;
+    setDisabled(button, owned || cost === null || m.delta < cost);
     const extra = level > 0 && cost !== null;
 
     renderResourceTotal(button.querySelector(".upgrade-status"), (id.endsWith("Omega") ? level+" / 13 级 · " : "")
       + (extra ? "激活 " + cost + " δ" : owned ? "已购买" : cost === null ? "价格待定" : cost + " δ"));
     syncEnchantDescription(button, id, level, enchantLevel, m);
-    button.title = level > 0 ? "已购买 " + level + " 次 · 附魔 " + Math.min(enchantLevel, level-1) + " / 3" : "";
+    const title = level > 0 ? "已购买 " + level + " 次 · 附魔 " + Math.min(enchantLevel, level-1) + " / 3" : "";
+    if (button.title !== title) button.title = title;
   }
   alignDeltaCards();
 }
 // Match δ cards row by row so the three domains keep a common baseline.
 let deltaAlignKey = "", deltaAlignPending = false;
 function alignDeltaCards() {
-  if (deltaAlignPending) return;
+  if (deltaAlignPending || deltaPanel.closest("[hidden]") || document.hidden) return;
   deltaAlignPending = true;
   requestAnimationFrame(() => {
     deltaAlignPending = false;
-    const panel = byId("delta-panel");
-    if (!panel || panel.hidden || document.hidden) return;
+    const panel = deltaPanel;
+    if (panel.closest("[hidden]") || document.hidden) return;
     const lists = [...panel.querySelectorAll(".delta-domain:not(.domain-special)")]
       .map(domain => [...domain.querySelectorAll("[data-delta]")]);
     const key = panel.clientWidth + "|" + lists.map(list => list.map(card => card.hidden ? 0 : 1).join("")).join("/");
@@ -525,11 +590,32 @@ function alignDeltaCards() {
     });
   });
 }
+// Only carried alchemy β can increase the withdrawal limit. Vault transfers
+// are checked again by the store using the latest save under its write lock.
+function renderBetaVault(q) {
+  if (painted && q.betaVaultUnlocked === market.betaVaultUnlocked && q.betaVault === market.betaVault &&
+      q.enchantResets === market.enchantResets && q.peakAlchemyBeta === market.peakAlchemyBeta &&
+      q.alchemyBeta === market.alchemyBeta) return false;
+  byId("hidden-achievement").hidden = byId("beta-vault").hidden = !q.betaVaultUnlocked;
+  if (q.betaVaultUnlocked) {
+    const held = q.alchemyBeta, limit = q.peakAlchemyBeta, stock = q.betaVault;
+    byId("beta-vault-count").textContent = numberFormat.format(stock);
+    byId("beta-vault-deposit-one").disabled = byId("beta-vault-deposit-all").disabled = !held;
+    byId("beta-vault-withdraw-one").disabled = byId("beta-vault-withdraw-max").disabled = !stock || held >= limit;
+    byId("beta-vault-status").textContent = "随身 " + numberFormat.format(held) +
+      "　历史最高 " + numberFormat.format(limit) + "　库存 " + numberFormat.format(stock);
+  }
+  return true;
+}
+
 function renderAmount(value, clicked, quote, nanos, time) {
+  const vaultChanged = renderBetaVault(quote);
   if (quote.inRealm && quote.alphaAccrualAt != null) realmUI.renderReward(quote);
   if (time && activeView === "achievements") {
     renderResourceTotal(byId("time-total"), playDuration(time.total));
     renderResourceTotal(byId("time-visible"), playDuration(time.visible));
+    const peakAlchemyBeta = quote.peakAlchemyBeta ?? quote.alchemyBeta ?? 0;
+    renderResourceTotal(peakAlchemyBetaValue, factorCount(peakAlchemyBeta));
     const now = Date.now();
     if (now < lastPeakPaint || now - lastPeakPaint >= 10000 || lastOutsideGamma !== quote.peakOutsideGamma) {
       let peakAlpha = BigInt(quote.peakOutsideAlpha);
@@ -538,8 +624,6 @@ function renderAmount(value, clicked, quote, nanos, time) {
       renderResourceTotal(byId("peak-outside-beta"), factorCount(quote.peakOutsideBeta));
       renderResourceTotal(byId("peak-outside-gamma"), factorCount(quote.peakOutsideGamma));
       renderResourceTotal(byId("peak-alchemy-alpha"), factorCount(quote.peakAlchemyAlpha));
-      byId("peak-alchemy-beta-label").hidden = byId("peak-alchemy-beta").hidden = !quote.alchemyBetaMax;
-      renderResourceTotal(byId("peak-alchemy-beta"), factorCount(quote.peakAlchemyBeta ?? quote.alchemyBeta));
       lastPeakPaint = now;
       lastOutsideGamma = quote.peakOutsideGamma;
     }
@@ -551,9 +635,9 @@ function renderAmount(value, clicked, quote, nanos, time) {
     quote.treeUpgrades.length !== market.treeUpgrades.length || quote.treeUpgrades.some(id => !market.treeUpgrades.includes(id)) ||
     quote.alchemyBeta !== market.alchemyBeta || quote.alchemyAlphaMax !== market.alchemyAlphaMax || quote.alchemyAlpha !== market.alchemyAlpha ||
     quote.peakAlchemyAlpha !== market.peakAlchemyAlpha || quote.alchemyBetaMax !== market.alchemyBetaMax ||
-    quote.enchants !== market.enchants && JSON.stringify(quote.enchants) !== JSON.stringify(market.enchants) ||
+    enchantSignature(quote.enchants) !== enchantSignature(market.enchants) ||
     quote.alchemyAlphaSpent !== market.alchemyAlphaSpent || quote.a7Earned !== market.a7Earned ||
-    quote.charges.beta !== market.charges.beta || quote.peakOutsideBeta !== market.peakOutsideBeta ||
+    quote.charges.beta !== market.charges.beta ||
     quote.peakOutsideGamma !== market.peakOutsideGamma;
   const stickyChanged = !painted || quote.stickyAlphaAt !== market.stickyAlphaAt;
   const gammaQuoteChanged = realmChanged || quote.beta !== market.beta || quote.gamma !== market.gamma ||
@@ -596,7 +680,8 @@ function renderAmount(value, clicked, quote, nanos, time) {
     quote.betaAutomationSpeed !== market.betaAutomationSpeed ||
     gammaQuoteChanged ||
     quote.betaRetention !== market.betaRetention || quote.betaAutomation !== market.betaAutomation ||
-    quote.a4Earned !== market.a4Earned || quote.peakGamma !== market.peakGamma;
+    quote.a4Earned !== market.a4Earned || quote.peakGamma !== market.peakGamma ||
+    quote.peakOutsideBeta !== market.peakOutsideBeta || vaultChanged;
   if (painted && !changed && affordable === lastAffordable) {
     if (activeView === "alchemy") renderAlchemy(nanos);
     return;
@@ -604,61 +689,66 @@ function renderAmount(value, clicked, quote, nanos, time) {
   painted = true;
   lastAffordable = affordable;
   const previous = completed;
+  const betaRealmChanged = quote.inBetaRealm !== market.inBetaRealm;
   const realmDisplayChanged = realmChanged || quote.alphaUpgradeDiscount !== market.alphaUpgradeDiscount || quote.gamma !== market.gamma || quote.peakGamma !== market.peakGamma ||
     (alpha >= AlchemyEconomy.realmUnlockCost / AlchemyEconomy.scale) !== (nanos >= AlchemyEconomy.realmUnlockCost);
   market = quote;
   alpha = value;
   if (realmDisplayChanged) realmUI.render(quote, nanos);
-  if (stickyChanged || realmChanged) renderSticky(market.stickyAlphaAt !== null);
-  stickyButton.disabled = market.inBetaRealm;
-  renderDelta(market, nanos);
-  emptyNote.hidden = alpha > 0n || market.revision > 0;
-  renderResourceTotal(quantity, factorCount(alpha));
-  if (emptyNote.hidden && !alphaRow.isConnected) resourceList.append(alphaRow);
-  if (!emptyNote.hidden) alphaRow.remove();
-  if (changed) updateTiles();
-  for (const [row, amount, unlocked] of [[betaRow,market.beta,completed>=1],[gammaRow,market.gamma,completed>=2]]) {
-    if (unlocked && !row.isConnected) resourceList.append(row);
-    if (!unlocked) row.remove();
-    renderResourceTotal(row.querySelector(".resource-total"), factorCount(amount));
+  if (stickyChanged || betaRealmChanged) renderSticky(market.stickyAlphaAt !== null);
+  setDisabled(stickyButton, market.inBetaRealm);
+  if (betaRealmChanged) {
+    if (market.inBetaRealm) keyHint.textContent = "秘境内禁用 α 点击";
+    else keyHint.replaceChildren("点击或按 ", alphaKey, " 收集");
   }
-  realmUI.renderFactors(quote, value);
-  byId("beta-action").hidden = completed < 1;
-  byId("gamma-action").hidden = completed < 2;
-  byId("reset-gamma-run").hidden = AlchemyEconomy.highestGamma(market) === 0;
+  renderDelta(market, nanos);
+  setHidden(emptyNote, alpha > 0n || market.revision > 0);
+  const alphaText = factorCount(alpha), betaText = factorCount(market.beta), gammaText = factorCount(market.gamma);
+  renderResourceTotal(quantity, alphaText);
+  if (emptyNote.hidden && !alphaRow.isConnected) resourceList.append(alphaRow);
+  if (!emptyNote.hidden && alphaRow.isConnected) alphaRow.remove();
+  if (changed) updateTiles();
+  for (const [row, text, unlocked] of [[betaRow,betaText,completed>=1],[gammaRow,gammaText,completed>=2]]) {
+    if (unlocked && !row.isConnected) resourceList.append(row);
+    if (!unlocked && row.isConnected) row.remove();
+    renderResourceTotal(row.querySelector(".resource-total"), text);
+  }
+  realmUI.renderFactors(quote, value, alphaText, betaText, gammaText);
+  setHidden(byId("beta-action"), completed < 1);
+  setHidden(byId("gamma-action"), completed < 2);
+  setHidden(byId("reset-gamma-run"), AlchemyEconomy.highestGamma(market) === 0);
   if (quoteChanged) {
     const cost = betaPrice === null ? "所需 α 超过当前持有量" :
       betaPrice === 0n ? "本次免费" : "购买消耗 " + alphaUnits(betaPrice) + " α";
-    byId("beta-cost").textContent = AlchemyEconomy.continuousBeta(market) ? "随 α 产出持续凝聚 β" : market.inBetaRealm && exchangeDisabled ? "秘境内禁用 α 兑换 β" : !bundleFits ? "已达到 β 持有上限" : cost + "，获得 " + numberFormat.format(betaYield) + " β";
-    byId("buy-beta").setAttribute("aria-label", "购买 " + factorCount(betaYield) + " 个魔法因子β");
-    byId("gamma-bundle").textContent = "每次购买平均获得 " + decimalFormat.format(bundle.average) + " β，余量累计";
+    setText(byId("beta-cost"), AlchemyEconomy.continuousBeta(market) ? "随 α 产出持续凝聚 β" : market.inBetaRealm && exchangeDisabled ? "秘境内禁用 α 兑换 β" : !bundleFits ? "已达到 β 持有上限" : cost + "，获得 " + numberFormat.format(betaYield) + " β");
+    setAttr(betaButton, "aria-label", "购买 " + factorCount(betaYield) + " 个魔法因子β");
+    setText(byId("gamma-bundle"), "每次购买平均获得 " + decimalFormat.format(bundle.average) + " β，余量累计");
     const gammaDiscount = market.gamma / (2 * (market.gamma + 1));
-    byId("gamma-effect").textContent = "β 价格的指数增长率降低 " + percentFormat.format(gammaDiscount);
+    setText(byId("gamma-effect"), "β 价格的指数增长率降低 " + percentFormat.format(gammaDiscount));
   }
   if (market.inRealm || factorsChanged || clickBoostChanged || realmChanged) {
-    byId("click-yield").hidden = !market.beta || market.inBetaRealm;
-    byId("key-hint").textContent = market.inBetaRealm ? "秘境内禁用 α 点击" : "点击或按 1 收集";
+    setHidden(byId("click-yield"), !market.beta || market.inBetaRealm);
     const wholeYield = AlchemyEconomy.currentClickYield(market, nanos) / AlchemyEconomy.scale;
-    byId("click-yield").textContent = "每次点击至少获得 " + factorCount(wholeYield) + " α，余量累计";
+    setText(byId("click-yield"), "每次点击至少获得 " + factorCount(wholeYield) + " α，余量累计");
   }
-  byId("beta-rate").textContent = "当前产量 " + alphaUnits(AlchemyEconomy.betaProduction(market, 1000n, undefined, Date.now(), nanos)) + " α / 秒";
+  setText(byId("beta-rate"), "当前产量 " + alphaUnits(AlchemyEconomy.betaProduction(market, 1000n, undefined, Date.now(), nanos)) + " α / 秒");
   if (gammaQuoteChanged) {
     const quote = AlchemyEconomy.quoteGamma(market, Date.now());
     const gammaButton = byId("buy-gamma");
-    gammaButton.disabled = !quote || market.beta < quote.price;
+    setDisabled(gammaButton, !quote || market.beta < quote.price);
     if (!quote) {
-      byId("gamma-cost").textContent = "已达到秘境上限 " + factorCount(AlchemyEconomy.resourceCap(market,"gamma")) + " γ";
-      gammaButton.setAttribute("aria-label", "已达到秘境 γ 上限");
+      setText(byId("gamma-cost"), "已达到秘境上限 " + factorCount(AlchemyEconomy.resourceCap(market,"gamma")) + " γ");
+      setAttr(gammaButton, "aria-label", "已达到秘境 γ 上限");
     } else {
       const gammaPrice = factorCount(quote.price) + " β";
       const batch = market.gammaBulkPurchase ? "获得 " + factorCount(quote.count) + " γ" : "";
-      byId("gamma-cost").textContent = AlchemyEconomy.keepsLowerFactors(market)
+      setText(byId("gamma-cost"), AlchemyEconomy.keepsLowerFactors(market)
         ? "持有 " + gammaPrice + (batch ? " 即可" + batch : " 即可购买")
-        : "需要 " + gammaPrice + (batch ? "，" + batch : "") + "，购买后重置 α 和 β";
-      gammaButton.setAttribute("aria-label", "购买 " + factorCount(quote.count) + " 个魔法因子γ");
+        : "需要 " + gammaPrice + (batch ? "，" + batch : "") + "，购买后重置 α 和 β");
+      setAttr(gammaButton, "aria-label", "购买 " + factorCount(quote.count) + " 个魔法因子γ");
     }
   }
-  byId("buy-beta").disabled = !affordable;
+  setDisabled(betaButton, !affordable);
   renderAlchemy(nanos);
   if (clicked && completed > previous) {
     const achievement = achievements[completed - 1];
@@ -693,9 +783,11 @@ updateTiles();
 const store = createProgressStore(renderAmount, (label, mode) => {
   const status = byId("save-indicator");
   if (status.textContent !== label) status.textContent = label;
-  status.dataset.mode = mode;
-  status.title = mode === "saved" ? "操作后立即保存，每分钟再次保存。换浏览器可以导入存档。" :
-    "浏览器无法写入本机存储，请在离开前导出存档。";
+  if (status.dataset.mode !== mode) {
+    status.dataset.mode = mode;
+    status.title = mode === "saved" ? "操作后立即保存，每分钟再次保存。换浏览器可以导入存档。" :
+      "浏览器无法写入本机存储，请在离开前导出存档。";
+  }
 }, showOfflineReport, recoveryMode);
 
 byId("buy-gamma").addEventListener("click", () => store.purchase("gamma"));
@@ -704,6 +796,65 @@ for (const kind of upgradeKinds) {
 }
 byId("auto-buy-beta").addEventListener("click", () => store.toggleBetaAutomation());
 byId("reset-gamma-run").addEventListener("click", () => store.resetGammaRun());
+
+for (const [id, action] of [["deposit-one","depositOne"], ["deposit-all","depositAll"],
+    ["withdraw-one","withdrawOne"], ["withdraw-max","withdrawMax"]]) {
+  byId("beta-vault-" + id).addEventListener("click", () => store.transferBeta(action));
+}
+const vaultHelp = byId("beta-vault-help-dialog");
+byId("beta-vault-help").addEventListener("click", () => {
+  stopFactorHolds();
+  vaultHelp.showModal();
+});
+byId("beta-vault-help-close").addEventListener("click", () => vaultHelp.close());
+
+const enchantReset = byId("enchant-reset-dialog"), enchantResult = byId("enchant-result-dialog");
+const confirmEnchantReset = byId("enchant-reset-confirm");
+let pendingEnchantReset;
+byId("reset-beta-enchants").addEventListener("click", () => {
+  if (!market.alchemyBetaMax || confirmEnchantReset.disabled) return;
+  stopFactorHolds();
+  pendingEnchantReset = { ...market, enchants: { ...market.enchants } };
+  const refund = numberFormat.format(AlchemyEconomy.enchantRefund(market));
+  byId("enchant-reset-amount").textContent = "随身炼金因子 β 将从 " +
+    numberFormat.format(market.alchemyBeta) + " 变为 " + (market.betaVaultUnlocked ? "0" : "1") +
+    "。已花费的 " + refund + " 个炼金因子 β 将全额返还" +
+    (market.betaVaultUnlocked ? "至仓库，原库存保留。" : "。") + "保留炼金 β 最高持有量和游玩时间。";
+  enchantReset.showModal();
+});
+byId("enchant-reset-export").addEventListener("click", () => byId("export-save").click());
+byId("enchant-reset-cancel").addEventListener("click", () => enchantReset.close());
+byId("enchant-result-close").addEventListener("click", () => enchantResult.close());
+confirmEnchantReset.addEventListener("click", async () => {
+  if (!enchantReset.open || !pendingEnchantReset || confirmEnchantReset.disabled) return;
+  const snapshot = pendingEnchantReset;
+  pendingEnchantReset = null;
+  confirmEnchantReset.disabled = true;
+  enchantReset.close();
+  let result;
+  try {
+    result = await store.resetEnchants(snapshot);
+  } catch (error) {
+    console.error(error);
+  } finally {
+    confirmEnchantReset.disabled = false;
+  }
+  if (!result) {
+    window.alert("未能重置。请检查存档、系统时间和其他标签页的进度，再重新确认。");
+    return;
+  }
+  byId("realm-receipt").hidden = true;
+  byId("beta-receipt").textContent = byId("discovery-notice").textContent = "";
+  byId("offline-notice").hidden = true;
+  setView("magic");
+  window.scrollTo(0, 0);
+  byId("enchant-result-title").textContent = result.first ? "隐藏成就已解锁" : "β 附魔树已重置";
+  byId("enchant-result-award").hidden = !result.first;
+  byId("enchant-result-summary").textContent = "已返还 " + numberFormat.format(result.refund) +
+    " 个炼金因子 β 至仓库。当前库存 " + numberFormat.format(market.betaVault) +
+    "，随身 " + numberFormat.format(market.alchemyBeta) + "。";
+  enchantResult.showModal();
+});
 
 const settingsDialog = byId("settings-dialog");
 
@@ -814,6 +965,7 @@ stickyButton.addEventListener("blur", () => {
   if (stickyPress?.key) endStickyPress();
 });
 window.addEventListener("resize", () => {
+  alignDeltaCards();
   if (!stickyButton.hidden && stickyButton.style.left) {
     moveStickyButton(parseFloat(stickyButton.style.left), parseFloat(stickyButton.style.top));
   }
@@ -901,7 +1053,7 @@ function bindFactorPress(button, activate) {
   const repeatInterval = 200;
   let press = null, ignorePointerClick = false, pending = false;
   const canActivate = () => !button.disabled && !button.closest("[hidden], [inert]") &&
-    !document.hidden && !settingsDialog.open && !resetDialog.open;
+    !document.hidden && !document.querySelector("dialog[open]");
 
   function finish(cancelled = false) {
     if (!press) return;
@@ -951,7 +1103,7 @@ function bindFactorPress(button, activate) {
 }
 
 factorHoldStops.push(bindFactorPress(collectButton, collectAlpha));
-factorHoldStops.push(bindFactorPress(byId("buy-beta"), () => store.purchase("beta")));
+factorHoldStops.push(bindFactorPress(betaButton, () => store.purchase("beta")));
 function stopFactorHolds() {
   for (const stop of factorHoldStops) stop();
 }
@@ -959,18 +1111,22 @@ window.addEventListener("blur", stopFactorHolds);
 window.addEventListener("pagehide", stopFactorHolds);
 document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopFactorHolds();
+  else alignDeltaCards();
 });
 
 document.addEventListener("keydown", event => {
-  if ((pagesLoading && !pagesLoading.hidden) || resetDialog.open || settingsDialog.open) return;
+  if ((pagesLoading && !pagesLoading.hidden) || document.querySelector("dialog[open]")) return;
   if (event.key === "Escape" && selected >= 0) { hideDetail(); return; }
-  if (laboratory.hidden || market.stickyAlphaAt !== null || event.key !== "1" ||
+  const isAlphaHotkey = event.key === "1";
+  const isBetaHotkey = event.key === "2";
+  if (laboratory.hidden || (!isAlphaHotkey && !isBetaHotkey) ||
+      (isAlphaHotkey && market.stickyAlphaAt !== null) ||
       event.repeat || event.isComposing || event.defaultPrevented) return;
   if (event.altKey || event.ctrlKey || event.metaKey) return;
   if (event.target instanceof HTMLElement &&
       (event.target.isContentEditable || event.target.matches("input, textarea, select"))) return;
   event.preventDefault();
-  collectButton.click();
+  (isAlphaHotkey ? collectButton : betaButton).click();
 });
 
 if (pagesLoading) {

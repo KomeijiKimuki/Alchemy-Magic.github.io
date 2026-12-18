@@ -2,6 +2,13 @@
 
 // Extra precision keeps compounded growth accurate before rounding the quote.
 const pricePrecision = 10n ** 36n;
+// In the beta rate, (gamma + 2)/(gamma + 1) is at most two. Once the
+// discounted increment rounds to zero for all gamma, later levels do too.
+const betaRateFactors = [];
+for (let top = pricePrecision, bottom = 50n; 2n * top >= bottom; bottom *= 100n) {
+  betaRateFactors.push({ top, bottom });
+  top *= BigInt(75 - 2 * Math.min(betaRateFactors.length - 1, 13));
+}
 let extendedAlphaPriceLog;
 function rangeProduct(first, last) {
   if (last - first < 16) {
@@ -113,6 +120,24 @@ const alphaPrecision = 6;
 const compactAlphaDigits = 46;
 const compactAlphaThreshold = 10n ** BigInt(compactAlphaDigits - 1);
 
+// Keep one conversion per ledger column. Late-game strings can be tens of
+// thousands of digits long. Compare the actual digits, even on a reused object.
+const parsedAlpha = Object.create(null);
+function ledgerValue(market, field) {
+  const digits = market[field];
+  if (digits.length < compactAlphaDigits) return BigInt(digits);
+  const cached = parsedAlpha[field];
+  if (cached?.digits === digits) return cached.value;
+  const value = BigInt(digits);
+  parsedAlpha[field] = { digits, value };
+  return value;
+}
+function ledgerDigits(value, field) {
+  const digits = String(value);
+  if (digits.length >= compactAlphaDigits) parsedAlpha[field] = { digits, value };
+  return digits;
+}
+
 function decimalLog(value) {
   if (value > 10n ** 120n) {
     const hex=value.toString(16);
@@ -194,8 +219,7 @@ const AlchemyEconomy = {
     "En-3-5": "betaChargeGrant", "En-3-6": "beta6", "En-3-7": "beta7",
   },
   enchantForDelta(deltaId) {
-    for (const [id, target] of Object.entries(this.enchantNodes)) if (target === deltaId) return id;
-    return null;
+    return enchantByDelta.get(deltaId) ?? null;
   },
   enchantLevel(m, deltaId) {
     const id = this.enchantForDelta(deltaId);
@@ -212,6 +236,32 @@ const AlchemyEconomy = {
     const level = Number(m.enchants?.[id] || 0);
     if (!target || level >= 3) return null;
     return this.deltaCosts[target] * 2 ** level;
+  },
+  // Each layer costs twice the previous layer. Em charges are bought with δ
+  // and do not belong in this total.
+  enchantRefund(m) {
+    let total = 0;
+    for (const [id, level] of Object.entries(m.enchants ?? {})) {
+      total += this.deltaCosts[this.enchantNodes[id]] * (2 ** level - 1);
+    }
+    return total;
+  },
+  transferBeta(m, action) {
+    if (!m.betaVaultUnlocked) return null;
+    const room = m.peakAlchemyBeta - m.alchemyBeta;
+    let change;
+    switch (action) {
+      case "depositOne": change = -1; break;
+      case "depositAll": change = -m.alchemyBeta; break;
+      case "withdrawOne": change = 1; break;
+      case "withdrawMax": change = Math.min(m.betaVault, room); break;
+      default: return null;
+    }
+    const held = m.alchemyBeta + change;
+    const vault = m.betaVault - change;
+    if (!change || change > room || held < 0 || vault < 0 ||
+        !Number.isSafeInteger(held) || !Number.isSafeInteger(vault)) return null;
+    return { ...m, alchemyBeta: held, betaVault: vault, revision: m.revision + 1 };
   },
   // One research curve across all three branches. Derive the index from
   // permanent purchases so old saves and delta refunds need no migration.
@@ -250,7 +300,12 @@ const AlchemyEconomy = {
     return Object.entries(this.chargeRewards).reduce((sum, [kind, reward]) => sum + m.charges[kind] * reward, 0);
   },
   lateDelta(id) { return id === "omega" || id === "omegaOne" || id.endsWith("Omega") || /[67]$/.test(id); },
-  deltaLevel(m, id) { return m.deltaUpgrades?.filter(x => x === id).length ?? 0; },
+  deltaLevel(m, id) {
+    const upgrades = m.deltaUpgrades;
+    let count = 0;
+    if (upgrades) for (let i = 0; i < upgrades.length; i++) if (upgrades[i] === id) count++;
+    return count;
+  },
   deltaVisible(m, id) {
     return (!this.lateDelta(id) || m.charges.beta > 0) && (!id.endsWith("Omega") || m.deltaUpgrades.includes("omega"));
   },
@@ -347,9 +402,14 @@ const AlchemyEconomy = {
     alpha: "alpha", alpha2: "alpha", alpha3: "alpha", alpha4: "alpha", alpha5: "alpha",
     beta: "beta", beta2: "beta", beta3: "beta", betaAutoAlpha: "beta", betaChargeGrant: "beta", outside6:"outside", outside7:"outside", alpha6:"alpha", alpha7:"alpha", beta6:"beta", beta7:"beta", outsideOmega:"outside", alphaOmega:"alpha", betaOmega:"beta" },
   regionUpgradeCount(m, region) {
-    const owned = m.deltaUpgrades.filter(id => this.deltaRegions[id] === region);
-    return new Set(owned.filter(id => !id.endsWith("Omega"))).size +
-      owned.filter(id => id.endsWith("Omega")).length;
+    const ordinary = new Set();
+    let omega = 0;
+    for (const id of m.deltaUpgrades) {
+      if (this.deltaRegions[id] !== region) continue;
+      if (id.endsWith("Omega")) omega++;
+      else ordinary.add(id);
+    }
+    return ordinary.size + omega;
   },
   betaRealmGrant(m) {
     const t1 = this.emTier(m, "beta");
@@ -445,6 +505,7 @@ const AlchemyEconomy = {
       gammaBulkPurchase: false, gammaKeepsResources: false, freeBetaOrderCredit: 0,
       realmOpensAt: 0, inRealm: false, realmRunPeak: 0, alphaAccrualAt: null, realmActivityAt: null, realmTwelveAt: null, alchemyAlphaMax: 0, alchemyAlpha: 0,
       peakOutsideAlpha: "0", peakOutsideBeta: 0, peakOutsideGamma: 0, peakAlchemyAlpha: 0, peakAlchemyBeta: 0,
+      betaVaultUnlocked: false, betaVault: 0, enchantResets: 0,
       alchemyAlphaSpent: 0, alchemyAlphaCleared: 0, alchemyAlphaRestored: 0, treeRoot: false, treeUpgrades: [], a7Earned: false,
       inBetaRealm: false, deltaSeen: false, delta: 0, betaGrantOverflow: 0, deltaUpgrades: [], legacyEm13PaidWithGamma: false,
       charges: { alpha: 0, beta: 0, gamma: 0 },
@@ -452,7 +513,7 @@ const AlchemyEconomy = {
   },
   recordHoldings(market, alpha = null) {
     if (!market.inRealm && !market.inBetaRealm) {
-      if (alpha !== null && alpha > BigInt(market.peakOutsideAlpha)) market.peakOutsideAlpha = String(alpha);
+      if (alpha !== null && alpha > ledgerValue(market,"peakOutsideAlpha")) market.peakOutsideAlpha = ledgerDigits(alpha,"peakOutsideAlpha");
       market.peakOutsideBeta = Math.max(market.peakOutsideBeta, market.beta);
       market.peakOutsideGamma = Math.max(market.peakOutsideGamma, market.gamma);
     }
@@ -473,13 +534,10 @@ const AlchemyEconomy = {
     return Math.max(market.gamma, market.peakGamma ?? 0);
   },
   betaBase(gamma, discountLevel = 0) {
+    const factors = betaRateFactors[discountLevel];
+    if (!factors) return pricePrecision;
     const g = BigInt(gamma);
-    const level = BigInt(discountLevel);
-    let remaining = 1n;
-    for (let step = 0n; step < level; step++) {
-      remaining *= 75n - 2n * (step > 13n ? 13n : step);
-    }
-    return pricePrecision + pricePrecision * (g + 2n) * remaining / (50n * (g + 1n) * 100n ** level);
+    return pricePrecision + (g + 2n) * factors.top / ((g + 1n) * factors.bottom);
   },
   betaStartingPrice(level = 0) {
     return BigInt(Math.max(1, 169 - 13 * level)) * this.scale;
@@ -557,6 +615,7 @@ const AlchemyEconomy = {
   exitBetaRealm(next) {
     next.alchemyBetaMax = Math.max(next.alchemyBetaMax, next.realmRunPeak);
     next.alchemyBeta += next.gamma;
+    next.peakAlchemyBeta = Math.max(next.peakAlchemyBeta || 0, next.alchemyBeta);
     next.inBetaRealm = false;
     next.realmRunPeak = 0;
     return next;
@@ -661,6 +720,8 @@ const AlchemyEconomy = {
     return this.gammaPrice(0) + pressure * (169n + record ** 3n) * 1000n / (169n * BigInt(1000 + 2 * relief));
   },
   quoteGamma(market, now = market.at) {
+    // The branch and upgrade effects stay fixed while searching a bulk price.
+    let layers, alphaTier, alphaStock, outsideDivisor, outsideBase;
     const priceAt = gamma => {
       if (market.inBetaRealm) {
         if (!gamma) return this.betaRealmFirstGammaPrice(market);
@@ -674,7 +735,7 @@ const AlchemyEconomy = {
         const strain = Math.max(0, preparation - market.alchemyAlphaMax) / 6;
         const discovery = Math.max(0, gamma + 1 - market.alchemyBetaMax);
         const advance = discovery / (1 + Math.sqrt(market.alchemyBetaMax) / 4);
-        const layers = this.enchantCount(market);
+        layers ??= this.enchantCount(market);
         const shortfall = gamma >= 3 ? Math.max(0, 10 + 4 * gamma - layers) : 0;
         const weight = Math.ceil(1000 * (1 + strain * strain) *
           (1 + advance * advance + shortfall ** 2 / 6));
@@ -687,15 +748,15 @@ const AlchemyEconomy = {
         return (base * BigInt(weight) + 999n) / 1000n + 4n * g ** 4n * (g + 2n) + capstone;
       }
       if (market.inRealm && market.deltaUpgrades?.includes("alpha")) {
-        const a = this.realmAlchemyBalance(market);
-        const relief = 1.04 + (0.58 + [0, 0.1, 0.2, 0.35][this.emTier(market, "alpha")]) * Math.sqrt(a / (169 + a));
+        const a = alphaStock ??= this.realmAlchemyBalance(market);
+        const tier = alphaTier ??= this.emTier(market, "alpha");
+        const relief = 1.04 + (0.58 + [0, 0.1, 0.2, 0.35][tier]) * Math.sqrt(a / (169 + a));
         const lastEarlyGate = this.realmGammaCap - 1;
         const base = this.gammaPrice(Math.min(gamma, lastEarlyGate), false) -
           BigInt(gamma >= lastEarlyGate && market.betaPriceReduction >= 10);
         // Continue from the softened 13th gate, with gradual growth past it.
         const excess = Math.max(0, gamma - lastEarlyGate);
         const growth = 50 + 73 / (1 + (a / 750) ** 3);
-        const tier = this.emTier(market, "alpha");
         // The extra gates soften up to 80 gamma; subsequent gates progressively stiffen.
         const softened = Math.min(excess, 80 - lastEarlyGate);
         const discount = [1, 1.75, 3, 5][tier];
@@ -715,9 +776,9 @@ const AlchemyEconomy = {
         return BigInt(Math.ceil((price + (price - start) * treeGrowth) * pressure));
       }
       if (!market.inRealm && gamma > 168 && market.deltaUpgrades?.includes("outside3")) {
-        const count = this.regionUpgradeCount(market, "outside");
-        const base = this.gammaPrice(168);
-        return base + (this.gammaPrice(gamma) - base) * 10n / BigInt(10 + (6 + 2 * this.emTier(market, "outside3")) * count);
+        outsideDivisor ??= BigInt(10 + (6 + 2 * this.emTier(market, "outside3")) * this.regionUpgradeCount(market, "outside"));
+        outsideBase ??= this.gammaPrice(168);
+        return outsideBase + (this.gammaPrice(gamma) - outsideBase) * 10n / outsideDivisor;
       }
       return this.gammaPrice(gamma, market.inRealm, market.betaPriceReduction);
     };
@@ -996,7 +1057,7 @@ const AlchemyEconomy = {
   },
   produced(market, now, multiplierPercent = this.productionMultiplierPercent,
     stickyRate = this.stickyAlphaClicksPerSecond, manual = 0n) {
-    if (now <= market.at) return BigInt(market.earned);
+    if (now <= market.at) return ledgerValue(market,"earned");
     const until = now;
     const elapsed = market.inRealm
       ? this.realmAutomaticTime(market, BigInt(market.at), BigInt(until))
@@ -1029,8 +1090,8 @@ const AlchemyEconomy = {
     const click = stickyWeight || autoLevel ? this.rawClickYield(market) : 0n;
     const collected = (this.amplifyAlpha(market, click * autoLevel * this.foundation(market) / (1000n * autoDivisor)) * elapsed +
       this.amplifyAlpha(market, click) * stickyWeight) / (1000n * timeScale);
-    const earned = BigInt(market.earned);
-    const held = manual + earned - BigInt(market.spent);
+    const earned = ledgerValue(market,"earned");
+    const held = manual + earned - ledgerValue(market,"spent");
     let gain = this.applyRealmIncome(market, passive + collected, held);
     if (market.inBetaRealm) {
       gain = this.betaRealmIncome(market, passive, elapsed);
@@ -1040,12 +1101,12 @@ const AlchemyEconomy = {
     return earned + gain;
   },
   balance(manual, market, now) {
-    return manual + this.produced(market, now, undefined, undefined, manual) - BigInt(market.spent);
+    return manual + this.produced(market, now, undefined, undefined, manual) - ledgerValue(market,"spent");
   },
   settleProduction(market, now, manual = 0n) {
     const earned = this.produced(market, now, undefined, undefined, manual);
-    const next = { ...market, earned: String(earned), at: Math.max(now, market.at) };
-    return this.recordHoldings(next, manual + earned - BigInt(next.spent));
+    const next = { ...market, earned: ledgerDigits(earned,"earned"), at: Math.max(now, market.at) };
+    return this.recordHoldings(next, manual + earned - ledgerValue(next,"spent"));
   },
   settlePurchase(market, now, manual = 0n) {
     return { ...this.settleProduction(market, now, manual), revision: market.revision + 1,
@@ -1132,8 +1193,9 @@ const AlchemyEconomy = {
     const next = this.settlePurchase(market, now, manual);
     const currency = this.upgradeCurrency(kind);
     if (currency === "alpha") {
-      if (manual + BigInt(next.earned) - BigInt(market.spent) < price) return null;
-      next.spent = String(BigInt(market.spent) + price);
+      const spent = ledgerValue(market,"spent");
+      if (manual + ledgerValue(next,"earned") - spent < price) return null;
+      next.spent = ledgerDigits(spent + price,"spent");
     } else {
       if (market[currency] < price) return null;
       next[currency] -= Number(price);
@@ -1379,11 +1441,12 @@ const AlchemyEconomy = {
   purchaseBeta(manual, market, now, quote, automatic = false) {
     if (this.continuousBeta(market) || (market.inBetaRealm && !market.deltaUpgrades.includes("beta6"))) return null;
     const next = this.settlePurchase(market, now, manual);
-    const balance = manual + BigInt(next.earned) - BigInt(market.spent);
+    const spent = ledgerValue(market,"spent");
+    const balance = manual + ledgerValue(next,"earned") - spent;
     if (this.betaPriceAbove(next, balance)) return null;
     if (!quote || market.inRealm || market.inBetaRealm) quote = this.quoteBeta(market, balance, now);
     if (!quote || balance < quote.price) return null;
-    next.spent = String(BigInt(market.spent) + quote.price);
+    next.spent = ledgerDigits(spent + quote.price,"spent");
     next.beta += quote.count;
     if (next.inBetaRealm) next.betaPaidUnits += quote.count;
     next.betaCarry = quote.carry;
@@ -1415,9 +1478,10 @@ const AlchemyEconomy = {
       const from = next.at;
       let work = BigInt(next.flowWork || "0") + (this.continuousBeta(next) ? clickIncome : 0n);
       clickIncome = 0n;
+      const before = ledgerValue(next,"earned");
       const rate = next.inBetaRealm && this.continuousBeta(next) ? this.betaProduction(next, 1000n) :
-        this.produced(next, from + 1000, undefined, undefined, manual) - BigInt(next.earned);
-      const funds = this.balance(manual, next, from);
+        this.produced(next, from + 1000, undefined, undefined, manual) - before;
+      const funds = manual + before - ledgerValue(next,"spent");
       let step = Math.max(0, until - from);
       const waitFor = gap => {
         if (gap > 0n && rate === 0n) return;
@@ -1468,10 +1532,9 @@ const AlchemyEconomy = {
         }
       }
       const at = from + step;
-      const before = BigInt(next.earned);
       next = this.settleProduction(next, at, manual);
       if (this.continuousBeta(next)) {
-        work += next.inBetaRealm ? rate * BigInt(at - from) / 1000n : BigInt(next.earned) - before;
+        work += next.inBetaRealm ? rate * BigInt(at - from) / 1000n : ledgerValue(next,"earned") - before;
         // Free orders retain their own fractional ledger when gamma changes.
         const free = next.inBetaRealm ? 0 : this.freeBetaRemaining(next);
         if (free && next.beta < capacity) {
@@ -1566,7 +1629,8 @@ const AlchemyEconomy = {
       return this.purchaseAutoBeta(manual, market, now, firstQuote);
     }
     const next = this.settleProduction(market, now, manual);
-    let funds = manual + BigInt(next.earned) - BigInt(next.spent);
+    const spent = ledgerValue(next,"spent");
+    let funds = manual + ledgerValue(next,"earned") - spent;
     const startingFunds = funds;
     let orders = 0;
     const units = this.currentBetaYield(next);
@@ -1600,7 +1664,7 @@ const AlchemyEconomy = {
       paid++;
     }
     if (orders === 0) return null;
-    next.spent = String(BigInt(next.spent) + startingFunds - funds);
+    next.spent = ledgerDigits(spent + startingFunds - funds,"spent");
     next.revision += orders;
     next.betaAutoAt = now;
     next.peakGamma = this.highestGamma(next);
@@ -1668,3 +1732,6 @@ const AlchemyEconomy = {
     return low;
   },
 };
+
+// Effect and price calculations share this immutable index on each game tick.
+const enchantByDelta = new Map(Object.entries(AlchemyEconomy.enchantNodes).map(([id, target]) => [target, id]));

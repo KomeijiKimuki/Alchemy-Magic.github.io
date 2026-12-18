@@ -2,15 +2,15 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-uUVqphzMhvHY/ObtXZsrOD3odmKy91rkPrNTPggNg90='; script-src 'self' 'sha256-SUfSW5UOpNJKAviXmQNGMYiAEI42aWzHRMh/uf4tE6o='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-rsrmKEryY4H3hUt70j+K/yqdHNq+hOmvXBfOXCZsjxA='; script-src 'self' 'sha256-QHhE3SbVu6McCj/S+u4/tj/CdkRt9KafGxclRVXuNCA='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#18161c">
-  <meta name="description" content="点击炼金符印或按数字键 1，收集魔法因子α。">
+  <meta name="theme-color" content="#0a1125">
+  <meta name="description" content="点击符印或按数字键 1、2 获取魔法因子，探索秘境与炼金树。">
 <meta name="save-scope" content="">
   <title>炼金魔法</title>
   <link rel="icon" href="data:,">
   <style>
-  html { color-scheme: dark; background: #17161e; }
+  html { color-scheme: dark; background: #0a1125; }
   #pages-loading[hidden], #pages-loading a[hidden] { display: none; }
   #pages-loading:not([hidden]) ~ .sticky-alpha { display: none; }
   #pages-loading {
@@ -21,12 +21,12 @@
     place-items: center;
     padding: 1.5rem;
     text-align: center;
-    background: radial-gradient(ellipse at 50% 32%, #352a31, #17161e 65%);
+    background: radial-gradient(ellipse at 50% 32%, #29365c, #0a1125 65%);
     color: #f3e5c9;
     font-family: "Microsoft YaHei", "PingFang SC", system-ui, sans-serif;
   }
   #pages-loading h1 { margin: 1.25rem 0 .55rem; font-size: 1.5rem; letter-spacing: .14em; }
-  #pages-loading p { margin: 0; color: #c1b0a3; line-height: 1.6; }
+  #pages-loading p { margin: 0; color: #bac9e5; line-height: 1.6; }
   #pages-loading a { display: inline-block; margin-top: 1rem; color: #e9bd7b; }
   #loading-sigil {
     position: relative;
@@ -36,13 +36,13 @@
     height: 3.5rem;
     margin: auto;
     font: italic 2rem Georgia, serif;
-    color: #e2bd83;
+    color: #ffe1a3;
   }
   #loading-sigil::before {
     content: "";
     position: absolute;
     inset: .2rem;
-    border: 1px solid #a788626b;
+    border: 1px solid #739acc76;
     border-top-color: #f0cc90;
     border-radius: 50%;
     animation: loading-turn 1.8s linear infinite;
@@ -132,7 +132,7 @@
     window.addEventListener("alchemy:ready", () => { ready = true; revealGame(); }, { once: true });
     window.addEventListener("alchemy:startup-error", event => failed("进度初始化失败：" + (event.detail || "未知错误")), { once: true });
     theme.rel = "stylesheet";
-    theme.href = "./alchemy.css?asset=babbf3cd7114";
+    theme.href = "./alchemy.css?asset=8ce3bcc8a693";
     theme.onload = () => { styled = true; revealGame(); };
     theme.onerror = () => failed("样式加载失败：alchemy.css");
     if (document.getElementById("embedded-theme")) {
@@ -141,13 +141,44 @@
   })();
 </script>
   <div class="backdrop" aria-hidden="true">
-    <img data-src="./starfield.png?asset=babbf3cd7114" decoding="async" fetchpriority="low" alt="" draggable="false">
+    <img data-src="./starfield.png?asset=8ce3bcc8a693" decoding="async" fetchpriority="low" alt="" draggable="false">
   </div>
+
+  <svg class="art-defs" width="0" height="0" aria-hidden="true" focusable="false">
+    <defs>
+      <g id="crown-tick" stroke="currentColor" fill="none" stroke-width=".9">
+        <path d="M-9-42Q-3-44 0-53Q3-44 9-42 M-8-37L0-45 8-37"/>
+        <path d="M0-51L2-45 0-41-2-45Z" fill="currentColor"/>
+        <circle cy="-36" r="1.7" fill="currentColor"/>
+      </g>
+      <g id="celestial-ring" fill="none" stroke="currentColor">
+        <circle r="44" stroke-width=".8"/><circle r="41.5" stroke-dasharray=".7 3.92" stroke-width="2.6"/>
+        <circle r="38" stroke-width=".7"/><circle r="31" stroke-width=".85"/>
+        <path d="M0-37L32 18.5H-32Z M0 37L-32-18.5H32Z" opacity=".6" stroke-width=".85"/>
+        <use href="#crown-tick"/><use href="#crown-tick" transform="rotate(90)"/>
+        <use href="#crown-tick" transform="rotate(180)"/><use href="#crown-tick" transform="rotate(270)"/>
+        <path d="M0-39L39 0 0 39-39 0Z" opacity=".6" stroke-width=".7"/>
+        <g transform="rotate(45)" fill="currentColor">
+          <path d="M0-48L3-42 0-37-3-42Z M0 48L3 42 0 37-3 42Z M-48 0L-42-3-37 0-42 3Z M48 0L42-3 37 0 42 3Z"/>
+        </g>
+      </g>
+      <g id="north-star" stroke="currentColor" fill="none" stroke-linejoin="round">
+        <path d="M12 1L14.2 9.8 23 12 14.2 14.2 12 23 9.8 14.2 1 12 9.8 9.8Z"/>
+        <path d="M5 5L8.7 8.7M19 5L15.3 8.7M19 19L15.3 15.3M5 19L8.7 15.3"/>
+        <circle cx="12" cy="12" r="1.2" fill="currentColor"/>
+      </g>
+    </defs>
+  </svg>
 
   <div class="game" hidden>
     <aside id="resource-ledger" class="ledger" aria-labelledby="resource-heading">
       <header class="brand">
-        <span class="brand-seal" aria-hidden="true"><i class="flask"></i></span>
+        <span class="brand-seal" aria-hidden="true"><svg viewBox="-28 -28 56 56" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.25" stroke-linejoin="round">
+          <path d="M0-27L21 0 0 27-21 0Z M-26 0H-15M15 0H26"/><circle r="18"/><circle r="21.5" stroke-dasharray=".7 3.52" stroke-width="2"/>
+          <path d="M-6-10H6L4-7V-2L11 9Q12 11 9 11H-9Q-12 11-11 9L-4-2V-7Z"/>
+          <path d="M-7 5Q-4 3 0 5T7 5L9 9H-9Z" fill="#97dedf" stroke="none"/>
+          <path d="M0-20L1-16 5-15 1-14 0-10-1-14-5-15-1-16Z" fill="currentColor"/>
+        </svg></span>
         <h1>炼金魔法</h1>
       </header>
 
@@ -156,17 +187,17 @@
         <p class="empty-note" id="empty-resources">尚未获得资源</p>
         <dl id="resource-list" aria-labelledby="resource-heading" aria-live="polite" aria-atomic="true"></dl>
         <nav class="area-nav" aria-label="游戏区域">
-          <button id="magic-nav" class="ledger-button" type="button" aria-controls="laboratory-view" aria-expanded="true">魔法区域</button>
-          <button id="alchemy-nav" class="ledger-button" type="button" aria-controls="alchemy-view" aria-expanded="false" hidden>炼金区域</button>
-          <button id="realm-nav" class="ledger-button" type="button" aria-controls="realm-view" aria-expanded="false" hidden>秘境区域</button>
+          <button id="magic-nav" class="ledger-button" type="button" aria-controls="laboratory-view" aria-expanded="true"><svg viewBox="0 0 24 24" class="nav-art" aria-hidden="true"><use href="#north-star"/></svg>魔法区域</button>
+          <button id="alchemy-nav" class="ledger-button" type="button" aria-controls="alchemy-view" aria-expanded="false" hidden><svg viewBox="0 0 24 24" class="nav-art" aria-hidden="true"><path d="M8 3H16M10 3V10L4 19Q3 21 6 21H18Q21 21 20 19L14 10V3M7 15Q10 13 13 15L17 15"/><circle cx="12" cy="18" r=".75"/></svg>炼金区域</button>
+          <button id="realm-nav" class="ledger-button" type="button" aria-controls="realm-view" aria-expanded="false" hidden><svg viewBox="0 0 24 24" class="nav-art" aria-hidden="true"><path d="M4 20V12Q4 5 12 2Q20 5 20 12V20M7 20V12Q7 7 12 5Q17 7 17 12V20M2 21H22M12 10V16M10 13H14"/></svg>秘境区域</button>
         </nav>
-        <button id="achievement-nav" class="ledger-button" type="button" aria-controls="achievement-view" aria-expanded="false">
-          <i class="medal-icon" aria-hidden="true"></i><span>成就</span>
+        <button id="achievement-nav" class="ledger-button" type="button" aria-controls="achievement-view" aria-expanded="false"><svg viewBox="0 0 24 24" class="nav-art" aria-hidden="true"><circle cx="12" cy="9" r="6.6"/><path d="M8 14L6.5 22 12 19 17.5 22 16 14 M12 5L13 8 16 9 13 10 12 13 11 10 8 9 11 8Z"/></svg>
+          <span>成就</span>
         </button>
       </section>
 
-      <div class="engraving" aria-hidden="true"><i></i></div>
-      <button id="settings-open" class="ledger-button settings-open" type="button" aria-haspopup="dialog">设置</button>
+      <div class="engraving" aria-hidden="true"><svg viewBox="-54 -54 108 108"><use href="#celestial-ring"/><use href="#north-star" transform="translate(-18 -18) scale(1.5)"/></svg></div>
+      <button id="settings-open" class="ledger-button settings-open" type="button" aria-haspopup="dialog"><svg viewBox="0 0 24 24" class="nav-art" aria-hidden="true"><circle cx="12" cy="12" r="3.5"/><path d="M10 2h4l.7 3 2 .8 2.7-1.6 2 3.6-2.2 2.1v4.2l2.2 2.1-2 3.6-2.7-1.6-2 .8-.7 3h-4l-.7-3-2-.8-2.7 1.6-2-3.6 2.2-2.1V9.9L2.6 7.8l2-3.6 2.7 1.6 2-.8Z"/></svg>设置</button>
       <p class="save-indicator" id="save-indicator" role="status">本机自动存档</p>
     </aside>
 
@@ -176,11 +207,13 @@
     </div>
     <main class="workbench" aria-label="炼金工作区">
       <section id="laboratory-view" aria-label="魔法区域">
+      <h2 class="magic-heading">魔法区域</h2>
       <button id="realm-run-link" type="button" class="return-button" hidden>炼金秘境 α · 查看本轮</button>
       <div class="factor-action">
         <div class="button-wrap">
           <button type="button" id="collect-alpha" class="sigil-button"
                   aria-label="收集魔法因子α" aria-describedby="key-hint" aria-keyshortcuts="1" title="每秒最多 25 次手动点击">
+            <svg viewBox="-54 -54 108 108" class="sigil-art" aria-hidden="true"><use href="#celestial-ring"/></svg>
             <span class="sigil" aria-hidden="true"><span>α</span></span>
           </button>
           <span class="gain" id="gain" aria-hidden="true">+1</span>
@@ -192,12 +225,13 @@
         </div>
       </div>
       <div class="factor-action beta-action" id="beta-action" hidden>
-        <button type="button" id="buy-beta" class="sigil-button beta-button" aria-label="购买一个魔法因子β">
-          <span class="sigil" aria-hidden="true"><span>β</span></span>
+        <button type="button" id="buy-beta" class="sigil-button beta-button" aria-label="购买一个魔法因子β" aria-keyshortcuts="2" title="点击或按数字键 2 购买">
+          <svg viewBox="-54 -54 108 108" class="sigil-art" aria-hidden="true"><use href="#celestial-ring"/></svg>
+            <span class="sigil" aria-hidden="true"><span>β</span></span>
         </button>
         <div class="action-label">
           <h2>魔法因子<span class="alpha-letter">β</span></h2>
-          <p id="beta-cost"></p><p id="beta-rate"></p>
+          <p id="beta-cost"></p><p id="beta-rate"></p><p id="beta-key-hint" class="key-hint">点击或按 <kbd>2</kbd> 获取</p>
         </div>
         <div id="beta-controls" hidden>
           <button id="auto-buy-beta" class="auto-buy-button" type="button" aria-pressed="false" hidden>
@@ -206,9 +240,15 @@
           <button type="button" id="clear-alchemy-beta" class="return-button" hidden>清空炼金因子 β</button>
         </div>
       </div>
+      <section id="beta-vault" class="beta-vault" hidden aria-labelledby="beta-vault-heading">
+        <header class="beta-vault-heading"><h3 id="beta-vault-heading"><svg viewBox="0 0 24 24" class="nav-art" aria-hidden="true"><path d="M2 11Q2 5 7 5H17Q22 5 22 11V19H2ZM2 11H10M14 11H22M7 5V19M17 5V19M10 10H14V14H10Z"/></svg>仓库</h3><button type="button" id="beta-vault-help" class="info-button" aria-label="查看炼金β仓库说明" aria-haspopup="dialog">?</button></header>
+        <p class="beta-vault-balance" aria-live="polite">炼金因子 β <strong id="beta-vault-count">0</strong></p>
+        <div class="beta-vault-actions"><button type="button" id="beta-vault-deposit-one">存入 1</button><button type="button" id="beta-vault-deposit-all">存入全部</button><button type="button" id="beta-vault-withdraw-one">取出 1</button><button type="button" id="beta-vault-withdraw-max">取到上限</button></div>
+      </section>
       <div class="factor-action beta-action" id="gamma-action" hidden>
         <button type="button" id="buy-gamma" class="sigil-button gamma-button" aria-label="购买一个魔法因子γ">
-          <span class="sigil" aria-hidden="true"><span>γ</span></span>
+          <svg viewBox="-54 -54 108 108" class="sigil-art" aria-hidden="true"><use href="#celestial-ring"/></svg>
+            <span class="sigil" aria-hidden="true"><span>γ</span></span>
         </button>
         <div class="action-label">
           <h2>魔法因子<span class="alpha-letter">γ</span></h2>
@@ -343,7 +383,10 @@
         </section>
         </div>
         <section id="realm-alchemy" hidden>
-          <nav class="subnav tree-tabs" aria-label="炼金树"><button id="alpha-tree-tab" type="button" aria-pressed="true">α 炼金树</button><button id="enchant-tab" type="button" aria-pressed="false" hidden>β 附魔树</button></nav><p id="enchant-progress" hidden></p><div id="enchant-tree" hidden></div><div id="enchant-detail" hidden></div>
+          <nav class="subnav tree-tabs" aria-label="炼金树"><button id="alpha-tree-tab" type="button" aria-pressed="true">α 炼金树</button><button id="enchant-tab" type="button" aria-pressed="false" hidden>β 附魔树</button></nav>
+          <div class="enchant-tree-actions"><p id="enchant-progress" hidden></p>
+            <button type="button" id="reset-beta-enchants" class="return-button" aria-haspopup="dialog" hidden>重置 β 附魔树升级</button></div>
+          <div id="enchant-tree" hidden></div><div id="enchant-detail" hidden></div>
           <div id="tree-viewport" tabindex="0" aria-label="α 炼金树，可拖动或按方向键移动">
             <div id="tree-plane">
               <svg class="astrolabe" viewBox="-180 -180 360 360" aria-hidden="true" fill="none" stroke="currentColor" stroke-width=".65">
@@ -478,10 +521,14 @@
         <dl class="play-times resource-peaks" aria-labelledby="resource-peaks-heading"><div><dt>α</dt><dd id="peak-outside-alpha">0</dd></div>
           <div><dt>β</dt><dd id="peak-outside-beta">0</dd></div>
           <div><dt>γ</dt><dd id="peak-outside-gamma">0</dd></div>
-          <div><dt>炼金因子 α</dt><dd id="peak-alchemy-alpha">0</dd><dt id="peak-alchemy-beta-label" hidden>炼金因子 β</dt><dd id="peak-alchemy-beta" hidden>0</dd></div></dl>
+          <div><dt>炼金因子 α</dt><dd id="peak-alchemy-alpha">0</dd></div>
+          <div id="peak-alchemy-beta-stat"><dt id="peak-alchemy-beta-label">炼金因子 β</dt><dd id="peak-alchemy-beta">0</dd></div></dl>
         <div class="achievement-stage">
           <div class="shelf-caption"><span>已完成</span><strong id="achievement-count">0 / 13</strong></div>
-          <div class="achievement-scroll"><ol class="achievement-grid" id="achievement-grid" aria-label="13 项成就"></ol></div>
+          <div class="achievement-scroll"><ol class="achievement-grid" id="achievement-grid" aria-label="13 项成就"></ol></div><section id="hidden-achievement" class="hidden-achievement" hidden aria-live="polite"><div class="hidden-achievement-mark" aria-hidden="true">β</div>
+            <div><h3 id="hidden-achievement-name">隐藏成就 <span>已解锁</span></h3>
+              <p id="hidden-achievement-state">重置一次 β 附魔树。</p>
+              <p id="hidden-achievement-reward">奖励　解锁炼金 β 仓库。</p></div></section>
           <div class="detail-area">
             <p id="detail-hint" class="detail-hint">悬停查看条件与奖励，点击展开详情</p>
             <section id="achievement-detail" class="achievement-detail" aria-labelledby="detail-name" hidden>
@@ -544,9 +591,30 @@
       <dd class="resource-total">0</dd>
     </div>
   </template>
-  <script defer src="./economy.js?asset=babbf3cd7114"></script>
-  <script defer src="./progress.js?asset=babbf3cd7114"></script>
-  <script defer src="./realm-ui.js?asset=babbf3cd7114"></script>
-  <script defer src="./alchemy.js?asset=babbf3cd7114"></script>
+
+  <dialog id="beta-vault-help-dialog" class="info-dialog" aria-labelledby="beta-vault-help-title">
+    <h2 id="beta-vault-help-title">炼金 β 仓库</h2>
+    <p>取出后，随身的炼金因子 β 不能超过历史最高持有量。达到上限后，先花掉或存入一些，就能再取。</p>
+    <p>仓库库存不计入最高纪录。选择「取到上限」会自动取出当前能拿的数量。</p>
+    <p id="beta-vault-status" class="balance-note"></p>
+    <div class="reset-actions"><button type="button" id="beta-vault-help-close" autofocus>知道了</button></div>
+  </dialog>
+  <dialog id="enchant-reset-dialog" class="info-dialog" role="alertdialog" aria-labelledby="enchant-reset-title" aria-describedby="enchant-reset-warning enchant-reset-amount">
+    <h2 id="enchant-reset-title">重置 β 附魔树升级</h2>
+    <p id="enchant-reset-warning">将强制读取附魔树初开存档（β<sub>max</sub> = 1），覆盖当前进度并退出秘境。此操作无法撤销，建议先导出备份。</p>
+    <p id="enchant-reset-amount" class="balance-note"></p>
+    <div class="reset-actions"><button type="button" id="enchant-reset-export">导出备份</button><button type="button" id="enchant-reset-cancel" autofocus>取消</button><button type="button" id="enchant-reset-confirm">确认重置</button></div>
+  </dialog>
+  <dialog id="enchant-result-dialog" class="info-dialog" aria-labelledby="enchant-result-title">
+    <h2 id="enchant-result-title"></h2>
+    <p id="enchant-result-award">重置一次 β 附魔树。已解锁炼金 β 仓库，可在魔法区域的 β 按钮下方存取。</p>
+    <p id="enchant-result-summary" class="balance-note"></p>
+    <div class="reset-actions"><button type="button" id="enchant-result-close" autofocus>知道了</button></div>
+  </dialog>
+  <script id="beta-enchant-reset-save" type="application/json">{"version":34,"savedAt":1797157077751,"alphaClickTimes":[],"time":{"visible":0,"total":126802881,"through":1797157077751,"visibleThrough":1797157077751},"market":{"beta":3,"betaCarry":"0","gamma":1,"revision":100615341,"at":1797157077751,"stickyAlphaAt":null,"spent":"140291148213630628258051","earned":"140291148213730628258051","alphaAutomation":497,"alphaClickBoost":497,"alphaUpgradeDiscount":337,"betaRetention":true,"betaAutomation":true,"betaAutoEnabled":true,"betaPriceReduction":14,"betaAutoAt":1797151353298,"a4Earned":true,"peakGamma":346,"gammaAlphaBoost":true,"gammaFreeBeta":true,"freeBetaOrders":0,"freeBetaUnits":0,"gammaBatchBoost":true,"alphaClickLevelUnlock":true,"alphaDiscountLevelUnlock":true,"betaClickProduction":true,"betaAutomationSpeed":13,"gammaBulkPurchase":true,"gammaKeepsResources":true,"freeBetaOrderCredit":0,"realmOpensAt":1797044152870,"inRealm":false,"realmRunPeak":0,"realmTwelveAt":null,"realmActivityAt":null,"alchemyAlphaMax":20,"alchemyAlpha":2986.21,"alchemyAlphaSpent":192,"treeRoot":true,"treeUpgrades":["ss-3","ss-1","ss-2","ss-1-2","ss-1-3","ss-2-3","ss-1-23","ss-3-12","ss-2-13","ss-4-2","ss-4-3","ss-4-1"],"a7Earned":true,"inBetaRealm":false,"deltaSeen":true,"delta":5,"deltaUpgrades":["beta","beta2","beta6","beta7","outsideBetaIncome"],"charges":{"alpha":10,"beta":2,"gamma":1},"alchemyBeta":1,"alchemyBetaMax":1,"alphaFoundation":true,"betaFlow":true,"gammaExpansion":5,"flowWork":"0","alchemyAlphaCleared":23643.79,"legacyEm13PaidWithGamma":false,"betaGrantOverflow":0,"alchemyAlphaRestored":1365,"enchants":{},"betaStartLevel":13,"betaPaidUnits":0,"peakOutsideAlpha":"189295e2079","peakOutsideBeta":12972123,"peakOutsideGamma":346,"peakAlchemyAlpha":5972.43,"peakAlchemyBeta":1,"alphaAccrualAt":null},"manual":"0","integrity":"f370a70a"}</script>
+  <script defer src="./economy.js?asset=8ce3bcc8a693"></script>
+  <script defer src="./progress.js?asset=8ce3bcc8a693"></script>
+  <script defer src="./realm-ui.js?asset=8ce3bcc8a693"></script>
+  <script defer src="./alchemy.js?asset=8ce3bcc8a693"></script>
 </body>
 </html>

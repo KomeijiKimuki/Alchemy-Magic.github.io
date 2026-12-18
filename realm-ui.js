@@ -26,8 +26,8 @@ function createRealmUI() {
     entryPromptToggle.lastElementChild.textContent = hideEntryPrompt ? " · 开" : " · 关";
   }
   function renderEntryHints(m) {
-    alphaEntryHint.hidden = hideEntryPrompt && portal.dataset.state === "open";
-    betaEntryHint.hidden = hideEntryPrompt && !m.inRealm && !m.inBetaRealm;
+    setHidden(alphaEntryHint, hideEntryPrompt && portal.dataset.state === "open");
+    setHidden(betaEntryHint, hideEntryPrompt && !m.inRealm && !m.inBetaRealm);
   }
   renderEntryPromptPreference();
   entryPromptToggle.addEventListener("click", () => {
@@ -70,12 +70,22 @@ function createRealmUI() {
   const realmBeta = realmRecord("β");
   function renderRecord(factor, peak, balance) {
     if (!peak) {
-      factor.row.remove();
+      if (factor.row.isConnected) factor.row.remove();
       return;
     }
     if (!factor.row.isConnected) resourceList.append(factor.row);
-    renderResourceTotal(factor.record, "（" + factorCount(peak) + "）");
-    renderResourceTotal(factor.balance, factorCount(balance));
+    if (peak !== factor.peak) {
+      factor.peak = peak;
+      const value = factorCount(peak);
+      factor.record.classList.toggle("long-number", value.length > 7);
+      renderResourceTotal(factor.record, "（" + value + "）");
+    }
+    if (balance !== factor.amount) {
+      factor.amount = balance;
+      const value = factorCount(balance);
+      factor.balance.classList.toggle("long-number", value.length > 9);
+      renderResourceTotal(factor.balance, value);
+    }
   }
   let deltaOpen = false;
   function selectDelta(open) {
@@ -84,6 +94,7 @@ function createRealmUI() {
     byId("delta-panel").hidden = !open;
     byId("normal-upgrades").setAttribute("aria-pressed", String(!open));
     byId("delta-tab").setAttribute("aria-pressed", String(open));
+    if (open) alignDeltaCards();
   }
   byId("normal-upgrades").onclick = () => selectDelta(false);
   byId("delta-tab").onclick = () => selectDelta(market.deltaSeen);
@@ -110,6 +121,7 @@ function createRealmUI() {
     game.classList.toggle("ledger-closed", closed);
     ledger.hidden = closed;
     compact.hidden = !closed;
+    if (closed && painted) renderCompact(market, factorCount(alpha), factorCount(market.beta), factorCount(market.gamma));
     toggle.textContent = closed ? "›" : "‹";
     toggle.setAttribute("aria-expanded", String(!closed));
     toggle.title = closed ? "展开资源统计面板" : "收起资源统计面板";
@@ -137,6 +149,7 @@ function createRealmUI() {
     byId("magic-alchemy").hidden = open;
     byId("realm-alchemy-tab").setAttribute("aria-pressed", String(open));
     byId("magic-alchemy-tab").setAttribute("aria-pressed", String(!open));
+    if (!open && deltaOpen) alignDeltaCards();
     recenter();
   }
   byId("magic-alchemy-tab").addEventListener("click", () => chooseTree(false));
@@ -198,6 +211,7 @@ function createRealmUI() {
       byId("enchant-detail").hidden = true;
     }
     byId("enchant-progress").hidden = !active;
+    byId("reset-beta-enchants").hidden = !active;
     enchantTree.hidden = !active;
     if (active) {
       ensureEnchantChart();
@@ -339,11 +353,11 @@ function createRealmUI() {
     else window.addEventListener("resize",layout);
   }
   function renderEnchants(m) {
-    enchantTab.hidden = !m.alchemyBetaMax;
+    setHidden(enchantTab, !m.alchemyBetaMax);
     if (enchantTab.hidden && !enchantTree.hidden) selectEnchant(false);
-    if (enchantTab.hidden || !enchantBuilt) return;
+    if (enchantTab.hidden || enchantTree.hidden || !enchantBuilt) return;
     const chartKey = [m.peakAlchemyAlpha, m.alchemyBeta, m.alchemyBetaMax, m.alphaUpgradeDiscount,
-      m.gammaExpansion, m.peakOutsideGamma, m.deltaUpgrades.join(), JSON.stringify(m.enchants)].join("/");
+      m.gammaExpansion, m.peakOutsideGamma, m.deltaUpgrades.join(), enchantSignature(m.enchants)].join("/");
     if (chartKey === lastChartKey) return;
     lastChartKey = chartKey;
     const peak = economy.enchantPeak(m);
@@ -352,24 +366,26 @@ function createRealmUI() {
     const status = peak === null ? "附魔已满" :
       "炼金 α 最高持有量　" + factorCount(m.peakAlchemyAlpha) + " / " + factorCount(peak) + "　·　不消耗";
     if (bar.textContent !== status) bar.textContent = status;
-    bar.dataset.ready = String(!need);
+    setAttr(bar, "data-ready", String(!need));
     for(const {button,id,previous,group,coreStar,ring,levelRings} of enchantButtons) {
       const level=m.enchants?.[id] || 0;
       const locked=previous && Number(m.enchants?.[previous] || 0) < 3;
       const state = locked ? "locked" : level>0 ? "owned" : "open";
       const price = economy.enchantPrice(m, id);
-      group.dataset.state=state;
-      coreStar.setAttribute("r", level>0 ? "0" : state==="open" ? "13" : "9");
-      ring.setAttribute("r", state==="open" ? "24" : "0");
-      levelRings.forEach((nodeRing, index) => { nodeRing.dataset.lit = String(index < level); });
-      button.dataset.state=state;
-      button.dataset.locked=Boolean(locked);
-      group.dataset.ready=String(!locked && level<3 && !need && m.alchemyBeta>=price);
-      button.setAttribute("aria-disabled",String(Boolean(locked || level>=3 || price===null || need || m.alchemyBeta<price)));
-      button.title=locked ? "需先把 "+previous+" 买到 3 级" : id+" · "+level+" / 3 级" + (price===null ? " · 已满级" : " · "+price+" 炼金因子 β");
+      setAttr(group, "data-state", state);
+      setAttr(coreStar, "r", level>0 ? "0" : state==="open" ? "13" : "9");
+      setAttr(ring, "r", state==="open" ? "24" : "0");
+      levelRings.forEach((nodeRing, index) => setAttr(nodeRing, "data-lit", String(index < level)));
+      setAttr(button, "data-state", state);
+      setAttr(button, "data-locked", String(Boolean(locked)));
+      const ready = !locked && level<3 && !need && price !== null && m.alchemyBeta>=price;
+      setAttr(group, "data-ready", String(ready));
+      setAttr(button, "aria-disabled", String(!ready));
+      const title = locked ? "需先把 "+previous+" 买到 3 级" : id+" · "+level+" / 3 级" + (price===null ? " · 已满级" : " · "+price+" 炼金因子 β");
+      if (button.title !== title) button.title = title;
     }
     for (const {line,region,index} of enchantSegments) {
-      line.dataset.lit = String(m.enchants?.["En-"+region+"-"+(index+1)] === 3);
+      setAttr(line, "data-lit", String(m.enchants?.["En-"+region+"-"+(index+1)] === 3));
     }
     if (enchantHover) describeEnchant(enchantHover, m);
   }
@@ -485,52 +501,59 @@ function createRealmUI() {
   function render(m, nanos) {
     const open = m.realmOpensAt > 0;
     const pending = open && Date.now() < m.realmOpensAt;
-    entryPromptToggle.hidden = !open || pending;
+    setHidden(entryPromptToggle, !open || pending);
     const realmNav = byId("realm-nav");
-    realmNav.hidden = AlchemyEconomy.highestGamma(m) < AlchemyEconomy.a5GammaGoal;
+    setHidden(realmNav, AlchemyEconomy.highestGamma(m) < AlchemyEconomy.a5GammaGoal);
     if (realmNav.hidden && returnArea === "realm") {
       if (activeView === "realm") setView("magic");
       else returnArea = "magic";
     }
-    byId("alchemy-tabs").hidden = !m.alchemyAlphaMax;
+    setHidden(byId("alchemy-tabs"), !m.alchemyAlphaMax);
     if (!m.alchemyAlphaMax && treeOpen) chooseTree(false);
-    byId("realm-requirement").hidden = open && !pending;
-    byId("realm-rules").hidden = !open || pending;
+    setHidden(byId("realm-requirement"), open && !pending);
+    setHidden(byId("realm-rules"), !open || pending);
     const automationNode = economy.hasTreeNode(m, "ss-2-13") ? "ss-2-13" :
       economy.hasTreeNode(m, "ss-1-2") ? "ss-1-2" : "ss-0";
     const disabled = m.deltaUpgrades.includes("alpha6") ? (economy.hasTreeNode(m,"ss-3-12") ? "AL35" : "AL22、AL35") : economy.hasTreeNode(m, "ss-4-2") ? "AL35，AL25 至多生效 12 级" :
       economy.hasTreeNode(m, "ss-3-12") ? "AL25、AL35" : "AL22、AL35";
-    byId("realm-start").textContent = economy.emTier(m,"alpha6") >= 2 ? "初始 γ " + factorCount(m.alchemyAlphaMax) : "γ 清零";
-    byId("alpha-decay").hidden = economy.emTier(m,"alpha4") >= 2;
-    byId("realm-al11-rule").textContent = m.treeRoot ? "禁用 " + disabled + "，AL11 按 " + automationNode + " 的效果生效" :
-      "禁用 AL11、" + disabled;
-    byId("realm-beta").hidden = !m.a7Earned;
-    portal.disabled = m.inBetaRealm;
-    byId("beta-portal").disabled = m.inRealm;
-    byId("beta-portal").dataset.state = m.inBetaRealm ? "active" : "open";
-    betaEntryHint.textContent = m.inBetaRealm ? "退出秘境 · 当前 " + m.gamma + " γ · 本轮最高 " + m.realmRunPeak + " γ" :
-      m.inRealm ? "先退出炼金秘境 α" : "点击进入秘境";
-    byId("beta-alpha-max-rule").lastChild.textContent = m.deltaUpgrades.includes("beta2") ? " 的效果已解禁。" : " 的效果已禁用。";
-    byId("beta-gamma-growth").hidden = !m.a7Earned;
+    setText(byId("realm-start"), economy.emTier(m,"alpha6") >= 2 ? "初始 γ " + factorCount(m.alchemyAlphaMax) : "γ 清零");
+    setHidden(byId("alpha-decay"), economy.emTier(m,"alpha4") >= 2);
+    setText(byId("realm-al11-rule"), m.treeRoot ? "禁用 " + disabled + "，AL11 按 " + automationNode + " 的效果生效" :
+      "禁用 AL11、" + disabled);
+    setHidden(byId("realm-beta"), !m.a7Earned);
+    setDisabled(portal, m.inBetaRealm);
+    setDisabled(byId("beta-portal"), m.inRealm);
+    setAttr(byId("beta-portal"), "data-state", m.inBetaRealm ? "active" : "open");
+    setText(betaEntryHint, m.inBetaRealm ? "退出秘境 · 当前 " + m.gamma + " γ · 本轮最高 " + m.realmRunPeak + " γ" :
+      m.inRealm ? "先退出炼金秘境 α" : "点击进入秘境");
+    setText(byId("beta-alpha-max-rule").lastChild, m.deltaUpgrades.includes("beta2") ? " 的效果已解禁。" : " 的效果已禁用。");
+    setHidden(byId("beta-gamma-growth"), !m.a7Earned);
     renderEnchants(m);
-    byId("beta-exchange-rule").textContent = (economy.continuousBeta({...m, inBetaRealm:true, inRealm:false}) ? "可通过 AL26 凝聚 β。" : m.deltaUpgrades.includes("beta6") ? "可购买 β。" : "禁用 α 兑换 β。") + (m.deltaUpgrades.includes("beta7") ? "AL12 弱化生效。" : "禁用 AL12。");
-    byId("beta-al11-rule").textContent = m.deltaUpgrades.includes("betaAutoAlpha") ? "AL11 的自动 α 收益弱化生效。" : "AL11 已禁用。";
-    byId("delta-tabs").hidden = !m.deltaSeen;
+    setText(byId("beta-exchange-rule"), (economy.continuousBeta({...m, inBetaRealm:true, inRealm:false}) ? "可通过 AL26 凝聚 β。" : m.deltaUpgrades.includes("beta6") ? "可购买 β。" : "禁用 α 兑换 β。") + (m.deltaUpgrades.includes("beta7") ? "AL12 弱化生效。" : "禁用 AL12。"));
+    setText(byId("beta-al11-rule"), m.deltaUpgrades.includes("betaAutoAlpha") ? "AL11 的自动 α 收益弱化生效。" : "AL11 已禁用。");
+    setHidden(byId("delta-tabs"), !m.deltaSeen);
     if (!m.deltaSeen && deltaOpen) selectDelta(false);
-    if (!m.inRealm) byId("realm-run-link").textContent = "炼金秘境 β · 查看本轮";
-    byId("realm-run-link").hidden = !m.inRealm && !m.inBetaRealm;
-    byId("realm-seal").hidden = open && !pending;
-    byId("realm-glyph").hidden = !open || pending;
-    portal.dataset.state = !open || pending ? "locked" : m.inRealm ? "active" : "open";
+    if (!m.inRealm) setText(byId("realm-run-link"), "炼金秘境 β · 查看本轮");
+    setHidden(byId("realm-run-link"), !m.inRealm && !m.inBetaRealm);
+    setHidden(byId("realm-seal"), open && !pending);
+    setHidden(byId("realm-glyph"), !open || pending);
+    setAttr(portal, "data-state", !open || pending ? "locked" : m.inRealm ? "active" : "open");
     const hint = !open ? (nanos >= AlchemyEconomy.realmUnlockCost ? "点击破除封印" : "封印中") :
       pending ? "封印正在破碎" : m.inRealm ? "退出秘境 · 当前 " + m.gamma + " γ · 本轮最高 " + m.realmRunPeak + " γ" : "点击进入秘境";
-    if (alphaEntryHint.textContent !== hint) alphaEntryHint.textContent = hint;
     if (m.inRealm) renderReward(m, true);
+    else setText(alphaEntryHint, hint);
     renderEntryHints(m);
-    portal.setAttribute("aria-label", "炼金秘境 α，" + hint);
-    portal.setAttribute("aria-disabled", String(pending || (!open && nanos < AlchemyEconomy.realmUnlockCost)));
+    setAttr(portal, "aria-label", "炼金秘境 α，" + hint);
+    setAttr(portal, "aria-disabled", String(pending || (!open && nanos < AlchemyEconomy.realmUnlockCost)));
     blockInput(pending ? m.realmOpensAt : 0);
-    if (!open) byId("realm-receipt").hidden = true;
+    if (!open) setHidden(byId("realm-receipt"), true);
+    renderAlphaTree(m);
+  }
+  let lastTreeKey = "";
+  function renderAlphaTree(m) {
+    const key = [m.treeRoot, m.treeUpgrades.join(), m.alchemyAlpha].join("/");
+    if (key === lastTreeKey) return;
+    lastTreeKey = key;
     for (const node of nodes) {
       const id = node.dataset.ss;
       const { requires, cost } = economy.treeNodes[id];
@@ -538,26 +561,32 @@ function createRealmUI() {
       const available = economy.meetsTreePrerequisites(m, id);
       const visible = available || requires.every(parent => economy.meetsTreePrerequisites(m, parent));
       const state = owned ? "owned" : available ? "available" : "preview";
-      node.hidden = !visible;
-      node.dataset.state = state;
-      node.setAttribute("aria-disabled", String(state !== "available" || cost === null || m.alchemyAlpha < cost));
+      setHidden(node, !visible);
+      setAttr(node, "data-state", state);
+      setAttr(node, "aria-disabled", String(state !== "available" || cost === null || m.alchemyAlpha < cost));
       const link = links.get(id);
       if (link) {
         link.toggleAttribute("hidden", !visible);
-        link.dataset.state = state;
+        setAttr(link, "data-state", state);
       }
     }
     plane.classList.toggle("tree-complete", nodes.every(node => economy.hasTreeNode(m, node.dataset.ss)));
     if (treeTarget) describeNode(treeTarget);
   }
-  function renderFactors(m, value) {
-    [value, m.beta, m.gamma].forEach((amount, i) => renderResourceTotal(compactTotals[i], factorCount(amount)));
+  const deltaTotal = deltaRow.querySelector(".resource-total");
+  function renderCompact(m, alphaText, betaText, gammaText) {
+    renderResourceTotal(compactTotals[0], alphaText);
+    renderResourceTotal(compactTotals[1], betaText);
+    renderResourceTotal(compactTotals[2], gammaText);
+    setHidden(byId("compact-delta"), !m.deltaSeen);
+    if (m.deltaSeen) renderResourceTotal(compactTotals[3], factorCount(m.delta));
+  }
+  function renderFactors(m, value, alphaText = factorCount(value), betaText = factorCount(m.beta), gammaText = factorCount(m.gamma)) {
+    if (!compact.hidden) renderCompact(m, alphaText, betaText, gammaText);
     if (m.deltaSeen) {
       if (!deltaRow.isConnected) gammaRow.after(deltaRow);
-      renderResourceTotal(deltaRow.querySelector(".resource-total"), factorCount(m.delta));
-    } else deltaRow.remove();
-    byId("compact-delta").hidden = !m.deltaSeen;
-    renderResourceTotal(compactTotals[3], factorCount(m.delta));
+      renderResourceTotal(deltaTotal, factorCount(m.delta));
+    } else if (deltaRow.isConnected) deltaRow.remove();
     renderRecord(realmAlpha, m.alchemyAlphaMax, m.alchemyAlpha);
     renderRecord(realmBeta, m.alchemyBetaMax, m.alchemyBeta);
     if (realmBeta.row.isConnected && realmAlpha.row.isConnected && realmAlpha.row.nextElementSibling !== realmBeta.row)
