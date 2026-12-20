@@ -239,6 +239,8 @@ img { -webkit-user-drag: none; }
   transition: border-color 120ms ease, filter 120ms ease, transform 80ms ease;
 }
 
+#collect-alpha, #buy-beta { touch-action: none; }
+
 .sigil {
   position: relative;
   display: grid;
@@ -796,7 +798,6 @@ kbd {
 .delta-domain h4 i { display:grid; place-items:center; width:2rem; height:2rem; border:1px solid currentColor; border-radius:50%; font:italic 1.4rem var(--glyph) }
 .delta-domain .upgrade-card { width:100%; min-height:7rem }
 #beta-realm-details { position:absolute; top:calc(100% + 1rem); width:min(100%,31rem); z-index:2; visibility:hidden }
-.realm-beta:hover #beta-realm-details,.realm-beta:focus-within #beta-realm-details { visibility:visible }
 .realm-gate-beta { cursor: pointer; border-color: #9e86bf; background: radial-gradient(ellipse, #493852, #282333 72%); }
 .realm-gate-beta:hover,.realm-gate-beta:focus-visible { outline:1px solid #b99acb; }
 .realm-gate-beta .portal-alpha { color: #dfb8fb; text-shadow: 0 0 1.5rem #a468d88a; }
@@ -807,7 +808,12 @@ kbd {
   padding: .8rem 1rem; font-size: .86rem; line-height: 1.6; box-shadow: 0 .5rem 2rem #15101955;
 }
 #realm-details { position: absolute; top: calc(100% + 1rem); width: min(100%, 31rem); z-index: 1; visibility: hidden; }
-.portal-group:has(.realm-gate:hover) #realm-details, .portal-group:focus-within #realm-details, #realm-details:hover { visibility: visible; }
+.realm-gate:is(:hover, :focus) + :is(#realm-details, #beta-realm-details),
+:is(#realm-details, #beta-realm-details):hover { visibility: visible; }
+/* Keep the exit receipt available without showing the entry rules again. */
+.realm-details.receipt-only > :not([role="status"]),
+.realm-details.receipt-only:has(> [role="status"]:is([hidden], :empty)) { display: none; }
+.realm-details.receipt-only > [role="status"] { margin-top: 0; }
 .realm-details h3 { margin: 0 0 .3rem; color: #f1cbc0; font: 600 1.1rem var(--serif); }
 .realm-details p + p { margin-top: .45rem; }
 #realm-action-hint { margin-top: .45rem; color: #f0bf99; }
@@ -1192,7 +1198,10 @@ kbd {
   .realm-stage:has(.realm-beta:not([hidden])) {grid-template-columns:1fr;gap:5rem;padding:4rem 1rem;}
   .realm-stage .realm-gate,.realm-stage:has(.realm-beta:not([hidden])) .realm-gate {width:min(10rem,70%)}
   .realm-stage .realm-details{font-size:.8rem;top:calc(100% + 1.2rem)}
-  .realm-beta #beta-realm-details{top:auto;bottom:calc(100% + 1.2rem)}
+  /* A lingering touch hover must never put one entrance's rules over the other. */
+  .realm-stage:has(.realm-beta:not([hidden])) :is(#realm-details, #beta-realm-details) {
+    position:static; visibility:visible; margin-top:3rem; overflow-wrap:anywhere;
+  }
 }
 
 /* Night sky, gold accents and interaction states */

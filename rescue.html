@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'sha256-m8Q39W/f3lXWfV0q1yPXp+CqS3dLhXZqXp0EXz4bJ/4=' 'self' 'sha256-rsrmKEryY4H3hUt70j+K/yqdHNq+hOmvXBfOXCZsjxA='; script-src 'sha256-JbSf8pWSpXzd/C/8nAJJJfNXrKZlXyCxCzI0Lklah0A=' 'sha256-pbTo2zFnAVuqsbEnBY35TLMwRJwkUh5ZXtHDNTICo0c=' 'sha256-YTdLyI+SZRYxMV6fVI8K5XSYu7fTLHKaIIZOmI4bT/Q=' 'sha256-PVju+4rcvuA5EEvccM2LboDvfcxhEbXlsQ+hdfyYlvU=' 'self' 'sha256-QHhE3SbVu6McCj/S+u4/tj/CdkRt9KafGxclRVXuNCA='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'sha256-C+cYmOMde3KcwWqA4IbcSjiAd3c4KdioXSM3NseI9ug=' 'self' 'sha256-rsrmKEryY4H3hUt70j+K/yqdHNq+hOmvXBfOXCZsjxA='; script-src 'sha256-fLj2j3QTpC43k7ZjVdAPq+7YD5n3jCHkg8JyHg9KqHo=' 'sha256-dcZCrBaPcvrbPlW2wT/d29gvFSwvIuVVI1dst0EkfB8=' 'sha256-YTdLyI+SZRYxMV6fVI8K5XSYu7fTLHKaIIZOmI4bT/Q=' 'sha256-PVju+4rcvuA5EEvccM2LboDvfcxhEbXlsQ+hdfyYlvU=' 'self' 'sha256-XjWSgMgVB6of+PGizIXaOeH1CtBEhBDgm3ZNlwCDpGo='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a1125">
   <meta name="description" content="点击符印或按数字键 1、2 获取魔法因子，探索秘境与炼金树。">
@@ -290,6 +290,8 @@ img { -webkit-user-drag: none; }
   -webkit-tap-highlight-color: transparent;
   transition: border-color 120ms ease, filter 120ms ease, transform 80ms ease;
 }
+
+#collect-alpha, #buy-beta { touch-action: none; }
 
 .sigil {
   position: relative;
@@ -848,7 +850,6 @@ kbd {
 .delta-domain h4 i { display:grid; place-items:center; width:2rem; height:2rem; border:1px solid currentColor; border-radius:50%; font:italic 1.4rem var(--glyph) }
 .delta-domain .upgrade-card { width:100%; min-height:7rem }
 #beta-realm-details { position:absolute; top:calc(100% + 1rem); width:min(100%,31rem); z-index:2; visibility:hidden }
-.realm-beta:hover #beta-realm-details,.realm-beta:focus-within #beta-realm-details { visibility:visible }
 .realm-gate-beta { cursor: pointer; border-color: #9e86bf; background: radial-gradient(ellipse, #493852, #282333 72%); }
 .realm-gate-beta:hover,.realm-gate-beta:focus-visible { outline:1px solid #b99acb; }
 .realm-gate-beta .portal-alpha { color: #dfb8fb; text-shadow: 0 0 1.5rem #a468d88a; }
@@ -859,7 +860,12 @@ kbd {
   padding: .8rem 1rem; font-size: .86rem; line-height: 1.6; box-shadow: 0 .5rem 2rem #15101955;
 }
 #realm-details { position: absolute; top: calc(100% + 1rem); width: min(100%, 31rem); z-index: 1; visibility: hidden; }
-.portal-group:has(.realm-gate:hover) #realm-details, .portal-group:focus-within #realm-details, #realm-details:hover { visibility: visible; }
+.realm-gate:is(:hover, :focus) + :is(#realm-details, #beta-realm-details),
+:is(#realm-details, #beta-realm-details):hover { visibility: visible; }
+/* Keep the exit receipt available without showing the entry rules again. */
+.realm-details.receipt-only > :not([role="status"]),
+.realm-details.receipt-only:has(> [role="status"]:is([hidden], :empty)) { display: none; }
+.realm-details.receipt-only > [role="status"] { margin-top: 0; }
 .realm-details h3 { margin: 0 0 .3rem; color: #f1cbc0; font: 600 1.1rem var(--serif); }
 .realm-details p + p { margin-top: .45rem; }
 #realm-action-hint { margin-top: .45rem; color: #f0bf99; }
@@ -1244,7 +1250,10 @@ kbd {
   .realm-stage:has(.realm-beta:not([hidden])) {grid-template-columns:1fr;gap:5rem;padding:4rem 1rem;}
   .realm-stage .realm-gate,.realm-stage:has(.realm-beta:not([hidden])) .realm-gate {width:min(10rem,70%)}
   .realm-stage .realm-details{font-size:.8rem;top:calc(100% + 1.2rem)}
-  .realm-beta #beta-realm-details{top:auto;bottom:calc(100% + 1.2rem)}
+  /* A lingering touch hover must never put one entrance's rules over the other. */
+  .realm-stage:has(.realm-beta:not([hidden])) :is(#realm-details, #beta-realm-details) {
+    position:static; visibility:visible; margin-top:3rem; overflow-wrap:anywhere;
+  }
 }
 
 /* Night sky, gold accents and interaction states */
@@ -1745,7 +1754,7 @@ button:focus-visible {outline:2px solid #f4d99f;outline-offset:3px}
     window.addEventListener("alchemy:ready", () => { ready = true; revealGame(); }, { once: true });
     window.addEventListener("alchemy:startup-error", event => failed("进度初始化失败：" + (event.detail || "未知错误")), { once: true });
     theme.rel = "stylesheet";
-    theme.href = "./alchemy.css?asset=8ce3bcc8a693";
+    theme.href = "./alchemy.css?asset=93c56e165b6d";
     theme.onload = () => { styled = true; revealGame(); };
     theme.onerror = () => failed("样式加载失败：alchemy.css");
     if (document.getElementById("embedded-theme")) {
@@ -1754,7 +1763,7 @@ button:focus-visible {outline:2px solid #f4d99f;outline-offset:3px}
   })();
 </script>
   <div class="backdrop" aria-hidden="true">
-    <img data-src="./starfield.png?asset=8ce3bcc8a693" decoding="async" fetchpriority="low" alt="" draggable="false">
+    <img data-src="./starfield.png?asset=93c56e165b6d" decoding="async" fetchpriority="low" alt="" draggable="false">
   </div>
 
   <svg class="art-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -4755,6 +4764,7 @@ function createRealmUI() {
   const compact = byId("compact-resources");
   const compactTotals = [...compact.querySelectorAll("b")];
   const portal = byId("realm-portal");
+  const betaPortal = byId("beta-portal");
   const entryPromptToggle = byId("toggle-realm-entry-prompt");
   const alphaEntryHint = byId("realm-action-hint");
   const betaEntryHint = byId("beta-realm-hint");
@@ -4774,8 +4784,17 @@ function createRealmUI() {
     entryPromptToggle.lastElementChild.textContent = hideEntryPrompt ? " · 开" : " · 关";
   }
   function renderEntryHints(m) {
-    setHidden(alphaEntryHint, hideEntryPrompt && portal.dataset.state === "open");
-    setHidden(betaEntryHint, hideEntryPrompt && !m.inRealm && !m.inBetaRealm);
+    setText(entryPromptToggle.firstChild, m.a7Earned ? "隐藏 α、β 秘境入场提示" : "隐藏进入秘境提示");
+    renderGatePrompt(portal, alphaEntryHint, "α");
+    renderGatePrompt(betaPortal, betaEntryHint, "β");
+  }
+  function renderGatePrompt(gate, hint, symbol) {
+    const hide = hideEntryPrompt && gate.dataset.state === "open";
+    setHidden(hint, hide);
+    hint.parentElement.classList.toggle("receipt-only", hide);
+    const label = "炼金秘境 " + symbol;
+    setAttr(gate, "aria-label", hide ? label : label + "，" + hint.textContent);
+    setAttr(gate, "aria-describedby", hide ? hint.nextElementSibling.id : hint.parentElement.id);
   }
   renderEntryPromptPreference();
   entryPromptToggle.addEventListener("click", () => {
@@ -4792,7 +4811,13 @@ function createRealmUI() {
     renderEntryPromptPreference();
     renderEntryHints(market);
   });
-  const confirmEntry = message => hideEntryPrompt || window.confirm(message);
+  async function enterRealm(action, message) {
+    if (!hideEntryPrompt && !window.confirm(message)) return;
+    if (!await store.realmAction(action)) return;
+    if (action === "enterBeta") byId("beta-receipt").textContent = "";
+    else byId("realm-receipt").hidden = true;
+    setView("magic");
+  }
   function factorRow(symbol, label) {
     const item = gammaRow.cloneNode(true);
     item.className = "resource-row realm-resource";
@@ -4851,16 +4876,13 @@ function createRealmUI() {
   };
   for (const button of document.querySelectorAll("[data-charge]")) button.onclick = () => store.realmAction("charge", button.dataset.charge);
   for (const button of document.querySelectorAll("[data-delta]")) button.onclick = () => store.realmAction("buyDelta", button.dataset.delta);
-  byId("beta-portal").onclick = async () => {
+  betaPortal.onclick = async () => {
     if (market.inBetaRealm) {
       const earned = market.gamma;
       if (window.confirm("退出炼金秘境 β 并结算本轮？") && await store.realmAction("leaveBeta")) {
         byId("beta-receipt").textContent = "本轮获得 " + earned + " 炼金因子 β。";
       }
-    } else if (confirmEntry("进入炼金秘境 β？重置资源，保留 1 β 和成就奖励。") && await store.realmAction("enterBeta")) {
-      byId("beta-receipt").textContent = "";
-      setView("magic");
-    }
+    } else await enterRealm("enterBeta", "进入炼金秘境 β？重置资源，保留 1 β 和成就奖励。");
   };
   let treeOpen = false, treeTarget, panX = 0, panY = 0, drag, suppressClick = false;
   let openingUntil = 0, openingTimer;
@@ -5238,12 +5260,7 @@ function createRealmUI() {
         receipt.textContent = earned ? "本轮获得 " + factorCount(earned) + " 炼金因子 α。" : "已退出秘境。";
         receipt.hidden = false;
       }
-    } else if (confirmEntry("进入炼金秘境 α？重置 α、β，γ 从 " + (economy.emTier(market, "alpha6") >= 2 ? market.alchemyAlphaMax : 0) + " 开始。")) {
-      if (await store.realmAction("enter")) {
-        byId("realm-receipt").hidden = true;
-        setView("magic");
-      }
-    }
+    } else await enterRealm("enter", "进入炼金秘境 α？重置 α、β，γ 从 " + (economy.emTier(market, "alpha6") >= 2 ? market.alchemyAlphaMax : 0) + " 开始。");
   });
 
   function render(m, nanos) {
@@ -5270,8 +5287,8 @@ function createRealmUI() {
       "禁用 AL11、" + disabled);
     setHidden(byId("realm-beta"), !m.a7Earned);
     setDisabled(portal, m.inBetaRealm);
-    setDisabled(byId("beta-portal"), m.inRealm);
-    setAttr(byId("beta-portal"), "data-state", m.inBetaRealm ? "active" : "open");
+    setDisabled(betaPortal, m.inRealm);
+    setAttr(betaPortal, "data-state", m.inBetaRealm ? "active" : "open");
     setText(betaEntryHint, m.inBetaRealm ? "退出秘境 · 当前 " + m.gamma + " γ · 本轮最高 " + m.realmRunPeak + " γ" :
       m.inRealm ? "先退出炼金秘境 α" : "点击进入秘境");
     setText(byId("beta-alpha-max-rule").lastChild, m.deltaUpgrades.includes("beta2") ? " 的效果已解禁。" : " 的效果已禁用。");
@@ -5291,7 +5308,6 @@ function createRealmUI() {
     if (m.inRealm) renderReward(m, true);
     else setText(alphaEntryHint, hint);
     renderEntryHints(m);
-    setAttr(portal, "aria-label", "炼金秘境 α，" + hint);
     setAttr(portal, "aria-disabled", String(pending || (!open && nanos < AlchemyEconomy.realmUnlockCost)));
     blockInput(pending ? m.realmOpensAt : 0);
     if (!open) setHidden(byId("realm-receipt"), true);
@@ -5382,7 +5398,7 @@ const stickyButton = byId("sticky-alpha");
 const stickySetting = byId("toggle-sticky-alpha");
 const stickyHint = byId("sticky-hint");
 const stickyHoldMs = 300;
-const factorHoldStops = [];
+let factorPress = null;
 let stickyPress, stickyFeedbackTimer, stickyHintTimer;
 const resourceList = byId("resource-list");
 const emptyNote = byId("empty-resources");
@@ -6407,64 +6423,84 @@ function showAlphaGain(earned) {
     ], { duration: 490, easing: "ease-out" });
   }
 }
+function stopFactorHolds() {
+  factorPress?.finish(true);
+}
+
+function blockOtherInput(event) {
+  // A second pointer may lift after the first one. Keep its click off the controls.
+  if (event.type === "pointerdown" && event.isTrusted) {
+    document.documentElement.setPointerCapture(event.pointerId);
+  }
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
+
 function bindFactorPress(button, activate) {
   const repeatInterval = 200;
-  let press = null, ignorePointerClick = false, pending = false;
-  const canActivate = () => !button.disabled && !button.closest("[hidden], [inert]") &&
+  let ignorePointerClick = false, pending = false;
+  const available = () => !button.closest("[hidden], [inert]") &&
     !document.hidden && !document.querySelector("dialog[open]");
 
-  function finish(cancelled = false) {
-    if (!press) return;
-    clearInterval(press.timer);
-    press = null;
-    if (cancelled) ignorePointerClick = true;
-  }
-
   button.addEventListener("pointerdown", event => {
-    if (event.button !== 0 || !event.isPrimary || press) return;
+    if (event.button !== 0 || !event.isPrimary || factorPress || button.disabled || !available()) return;
+    const { pointerId } = event;
+    button.setPointerCapture(pointerId);
+    endStickyPress();
     ignorePointerClick = false;
-    if (!canActivate()) return;
+    const lock = new AbortController();
+    const options = { capture: true, passive: false, signal: lock.signal };
+    function finish(cancelled) {
+      clearInterval(timer);
+      lock.abort();
+      factorPress = null;
+      if (cancelled) ignorePointerClick = true;
+    }
     const timer = setInterval(async () => {
-      if (!canActivate()) { finish(true); return; }
+      if (!available()) { finish(true); return; }
       ignorePointerClick = true;
-      if (pending) return;
+      // The next β may temporarily be unaffordable. Keep the gesture exclusive.
+      if (button.disabled || pending) return;
       pending = true;
       try { await activate(); } finally { pending = false; }
     }, repeatInterval);
-    press = { id: event.pointerId, timer, touch: event.pointerType === "touch" };
-  });
-
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    window.addEventListener(type, event => {
-      if (press?.id === event.pointerId) finish(type !== "pointerup");
-    }, true);
-  }
-  button.addEventListener("pointerleave", event => {
-    if (press?.id === event.pointerId) finish(true);
-  });
-  button.addEventListener("pointermove", event => {
-    if (!press?.touch || press.id !== event.pointerId) return;
-    const { left, right, top, bottom } = button.getBoundingClientRect();
-    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) finish(true);
+    factorPress = { finish };
+    for (const type of ["pointerdown", "click", "auxclick", "keydown", "keyup", "wheel", "contextmenu"]) {
+      window.addEventListener(type, blockOtherInput, options);
+    }
+    // A touch can synthesize a click after pointer capture and the hold have ended.
+    window.addEventListener("touchstart", touch => {
+      if (event.pointerType !== "touch" || touch.touches.length > 1) blockOtherInput(touch);
+    }, options);
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      window.addEventListener(type, end => {
+        if (end.pointerId !== pointerId) return;
+        // Capture redirects even a short tap. Cancel taps released off the button.
+        finish(type !== "pointerup" || (!ignorePointerClick &&
+          !button.contains(document.elementFromPoint(end.clientX, end.clientY))));
+      }, options);
+    }
+    if (event.pointerType === "mouse") {
+      // With another mouse button held, releasing the left one fires pointermove.
+      window.addEventListener("pointermove", move => {
+        if (move.pointerId === pointerId && !(move.buttons & 1)) finish(true);
+      }, options);
+    }
   });
   button.addEventListener("contextmenu", event => {
-    if (event.pointerType === "touch" || press?.touch) event.preventDefault();
+    if (event.pointerType === "touch") event.preventDefault();
   });
   button.addEventListener("click", event => {
     if (event.detail > 0 && ignorePointerClick) {
       ignorePointerClick = false;
       return;
     }
-    if (canActivate()) activate();
+    if (!button.disabled && available()) activate();
   });
-  return () => finish(true);
 }
 
-factorHoldStops.push(bindFactorPress(collectButton, collectAlpha));
-factorHoldStops.push(bindFactorPress(betaButton, () => store.purchase("beta")));
-function stopFactorHolds() {
-  for (const stop of factorHoldStops) stop();
-}
+bindFactorPress(collectButton, collectAlpha);
+bindFactorPress(betaButton, () => store.purchase("beta"));
 window.addEventListener("blur", stopFactorHolds);
 window.addEventListener("pagehide", stopFactorHolds);
 document.addEventListener("visibilitychange", () => {

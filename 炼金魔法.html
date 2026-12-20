@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <head>
   <meta charset="utf-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-rsrmKEryY4H3hUt70j+K/yqdHNq+hOmvXBfOXCZsjxA='; script-src 'self' 'sha256-QHhE3SbVu6McCj/S+u4/tj/CdkRt9KafGxclRVXuNCA='; object-src 'none'; base-uri 'none'; form-action 'none'">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src 'self' data:; style-src 'self' 'sha256-rsrmKEryY4H3hUt70j+K/yqdHNq+hOmvXBfOXCZsjxA='; script-src 'self' 'sha256-XjWSgMgVB6of+PGizIXaOeH1CtBEhBDgm3ZNlwCDpGo='; object-src 'none'; base-uri 'none'; form-action 'none'">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0a1125">
   <meta name="description" content="点击符印或按数字键 1、2 获取魔法因子，探索秘境与炼金树。">
@@ -132,7 +132,7 @@
     window.addEventListener("alchemy:ready", () => { ready = true; revealGame(); }, { once: true });
     window.addEventListener("alchemy:startup-error", event => failed("进度初始化失败：" + (event.detail || "未知错误")), { once: true });
     theme.rel = "stylesheet";
-    theme.href = "./alchemy.css?asset=8ce3bcc8a693";
+    theme.href = "./alchemy.css?asset=93c56e165b6d";
     theme.onload = () => { styled = true; revealGame(); };
     theme.onerror = () => failed("样式加载失败：alchemy.css");
     if (document.getElementById("embedded-theme")) {
@@ -141,7 +141,7 @@
   })();
 </script>
   <div class="backdrop" aria-hidden="true">
-    <img data-src="./starfield.png?asset=8ce3bcc8a693" decoding="async" fetchpriority="low" alt="" draggable="false">
+    <img data-src="./starfield.png?asset=93c56e165b6d" decoding="async" fetchpriority="low" alt="" draggable="false">
   </div>
 
   <svg class="art-defs" width="0" height="0" aria-hidden="true" focusable="false">
@@ -612,9 +612,9 @@
     <div class="reset-actions"><button type="button" id="enchant-result-close" autofocus>知道了</button></div>
   </dialog>
   <script id="beta-enchant-reset-save" type="application/json">{"version":34,"savedAt":1797157077751,"alphaClickTimes":[],"time":{"visible":0,"total":126802881,"through":1797157077751,"visibleThrough":1797157077751},"market":{"beta":3,"betaCarry":"0","gamma":1,"revision":100615341,"at":1797157077751,"stickyAlphaAt":null,"spent":"140291148213630628258051","earned":"140291148213730628258051","alphaAutomation":497,"alphaClickBoost":497,"alphaUpgradeDiscount":337,"betaRetention":true,"betaAutomation":true,"betaAutoEnabled":true,"betaPriceReduction":14,"betaAutoAt":1797151353298,"a4Earned":true,"peakGamma":346,"gammaAlphaBoost":true,"gammaFreeBeta":true,"freeBetaOrders":0,"freeBetaUnits":0,"gammaBatchBoost":true,"alphaClickLevelUnlock":true,"alphaDiscountLevelUnlock":true,"betaClickProduction":true,"betaAutomationSpeed":13,"gammaBulkPurchase":true,"gammaKeepsResources":true,"freeBetaOrderCredit":0,"realmOpensAt":1797044152870,"inRealm":false,"realmRunPeak":0,"realmTwelveAt":null,"realmActivityAt":null,"alchemyAlphaMax":20,"alchemyAlpha":2986.21,"alchemyAlphaSpent":192,"treeRoot":true,"treeUpgrades":["ss-3","ss-1","ss-2","ss-1-2","ss-1-3","ss-2-3","ss-1-23","ss-3-12","ss-2-13","ss-4-2","ss-4-3","ss-4-1"],"a7Earned":true,"inBetaRealm":false,"deltaSeen":true,"delta":5,"deltaUpgrades":["beta","beta2","beta6","beta7","outsideBetaIncome"],"charges":{"alpha":10,"beta":2,"gamma":1},"alchemyBeta":1,"alchemyBetaMax":1,"alphaFoundation":true,"betaFlow":true,"gammaExpansion":5,"flowWork":"0","alchemyAlphaCleared":23643.79,"legacyEm13PaidWithGamma":false,"betaGrantOverflow":0,"alchemyAlphaRestored":1365,"enchants":{},"betaStartLevel":13,"betaPaidUnits":0,"peakOutsideAlpha":"189295e2079","peakOutsideBeta":12972123,"peakOutsideGamma":346,"peakAlchemyAlpha":5972.43,"peakAlchemyBeta":1,"alphaAccrualAt":null},"manual":"0","integrity":"f370a70a"}</script>
-  <script defer src="./economy.js?asset=8ce3bcc8a693"></script>
-  <script defer src="./progress.js?asset=8ce3bcc8a693"></script>
-  <script defer src="./realm-ui.js?asset=8ce3bcc8a693"></script>
-  <script defer src="./alchemy.js?asset=8ce3bcc8a693"></script>
+  <script defer src="./economy.js?asset=93c56e165b6d"></script>
+  <script defer src="./progress.js?asset=93c56e165b6d"></script>
+  <script defer src="./realm-ui.js?asset=93c56e165b6d"></script>
+  <script defer src="./alchemy.js?asset=93c56e165b6d"></script>
 </body>
 </html>

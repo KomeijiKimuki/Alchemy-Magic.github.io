@@ -24,7 +24,7 @@ const stickyButton = byId("sticky-alpha");
 const stickySetting = byId("toggle-sticky-alpha");
 const stickyHint = byId("sticky-hint");
 const stickyHoldMs = 300;
-const factorHoldStops = [];
+let factorPress = null;
 let stickyPress, stickyFeedbackTimer, stickyHintTimer;
 const resourceList = byId("resource-list");
 const emptyNote = byId("empty-resources");
@@ -1049,64 +1049,84 @@ function showAlphaGain(earned) {
     ], { duration: 490, easing: "ease-out" });
   }
 }
+function stopFactorHolds() {
+  factorPress?.finish(true);
+}
+
+function blockOtherInput(event) {
+  // A second pointer may lift after the first one. Keep its click off the controls.
+  if (event.type === "pointerdown" && event.isTrusted) {
+    document.documentElement.setPointerCapture(event.pointerId);
+  }
+  event.preventDefault();
+  event.stopImmediatePropagation();
+}
+
 function bindFactorPress(button, activate) {
   const repeatInterval = 200;
-  let press = null, ignorePointerClick = false, pending = false;
-  const canActivate = () => !button.disabled && !button.closest("[hidden], [inert]") &&
+  let ignorePointerClick = false, pending = false;
+  const available = () => !button.closest("[hidden], [inert]") &&
     !document.hidden && !document.querySelector("dialog[open]");
 
-  function finish(cancelled = false) {
-    if (!press) return;
-    clearInterval(press.timer);
-    press = null;
-    if (cancelled) ignorePointerClick = true;
-  }
-
   button.addEventListener("pointerdown", event => {
-    if (event.button !== 0 || !event.isPrimary || press) return;
+    if (event.button !== 0 || !event.isPrimary || factorPress || button.disabled || !available()) return;
+    const { pointerId } = event;
+    button.setPointerCapture(pointerId);
+    endStickyPress();
     ignorePointerClick = false;
-    if (!canActivate()) return;
+    const lock = new AbortController();
+    const options = { capture: true, passive: false, signal: lock.signal };
+    function finish(cancelled) {
+      clearInterval(timer);
+      lock.abort();
+      factorPress = null;
+      if (cancelled) ignorePointerClick = true;
+    }
     const timer = setInterval(async () => {
-      if (!canActivate()) { finish(true); return; }
+      if (!available()) { finish(true); return; }
       ignorePointerClick = true;
-      if (pending) return;
+      // The next β may temporarily be unaffordable. Keep the gesture exclusive.
+      if (button.disabled || pending) return;
       pending = true;
       try { await activate(); } finally { pending = false; }
     }, repeatInterval);
-    press = { id: event.pointerId, timer, touch: event.pointerType === "touch" };
-  });
-
-  for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
-    window.addEventListener(type, event => {
-      if (press?.id === event.pointerId) finish(type !== "pointerup");
-    }, true);
-  }
-  button.addEventListener("pointerleave", event => {
-    if (press?.id === event.pointerId) finish(true);
-  });
-  button.addEventListener("pointermove", event => {
-    if (!press?.touch || press.id !== event.pointerId) return;
-    const { left, right, top, bottom } = button.getBoundingClientRect();
-    if (event.clientX < left || event.clientX > right || event.clientY < top || event.clientY > bottom) finish(true);
+    factorPress = { finish };
+    for (const type of ["pointerdown", "click", "auxclick", "keydown", "keyup", "wheel", "contextmenu"]) {
+      window.addEventListener(type, blockOtherInput, options);
+    }
+    // A touch can synthesize a click after pointer capture and the hold have ended.
+    window.addEventListener("touchstart", touch => {
+      if (event.pointerType !== "touch" || touch.touches.length > 1) blockOtherInput(touch);
+    }, options);
+    for (const type of ["pointerup", "pointercancel", "lostpointercapture"]) {
+      window.addEventListener(type, end => {
+        if (end.pointerId !== pointerId) return;
+        // Capture redirects even a short tap. Cancel taps released off the button.
+        finish(type !== "pointerup" || (!ignorePointerClick &&
+          !button.contains(document.elementFromPoint(end.clientX, end.clientY))));
+      }, options);
+    }
+    if (event.pointerType === "mouse") {
+      // With another mouse button held, releasing the left one fires pointermove.
+      window.addEventListener("pointermove", move => {
+        if (move.pointerId === pointerId && !(move.buttons & 1)) finish(true);
+      }, options);
+    }
   });
   button.addEventListener("contextmenu", event => {
-    if (event.pointerType === "touch" || press?.touch) event.preventDefault();
+    if (event.pointerType === "touch") event.preventDefault();
   });
   button.addEventListener("click", event => {
     if (event.detail > 0 && ignorePointerClick) {
       ignorePointerClick = false;
       return;
     }
-    if (canActivate()) activate();
+    if (!button.disabled && available()) activate();
   });
-  return () => finish(true);
 }
 
-factorHoldStops.push(bindFactorPress(collectButton, collectAlpha));
-factorHoldStops.push(bindFactorPress(betaButton, () => store.purchase("beta")));
-function stopFactorHolds() {
-  for (const stop of factorHoldStops) stop();
-}
+bindFactorPress(collectButton, collectAlpha);
+bindFactorPress(betaButton, () => store.purchase("beta"));
 window.addEventListener("blur", stopFactorHolds);
 window.addEventListener("pagehide", stopFactorHolds);
 document.addEventListener("visibilitychange", () => {
